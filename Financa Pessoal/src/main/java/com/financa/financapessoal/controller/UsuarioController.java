@@ -3,6 +3,7 @@ package com.financa.financapessoal.controller;
 import com.financa.financapessoal.dto.UsuarioRequestDTO;
 import com.financa.financapessoal.dto.UsuarioResponseDTO;
 import com.financa.financapessoal.model.Perfil;
+import com.financa.financapessoal.security.UsuarioAutenticadoService;
 import com.financa.financapessoal.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ import java.util.List;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     /**
      * Lista todos os usuários cadastrados na plataforma.
@@ -40,6 +42,17 @@ public class UsuarioController {
     @GetMapping
     public ResponseEntity<List<UsuarioResponseDTO>> listarTodos() {
         return ResponseEntity.ok(usuarioService.listarTodos());
+    }
+
+    /**
+     * Retorna os dados cadastrais do usuário atualmente autenticado na sessão OAuth2.
+     *
+     * @return Resposta HTTP 200 (OK) com os dados do usuário logado.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<UsuarioResponseDTO> obterUsuarioLogado() {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
+        return ResponseEntity.ok(usuarioService.buscarPorId(usuarioId));
     }
 
     /**
