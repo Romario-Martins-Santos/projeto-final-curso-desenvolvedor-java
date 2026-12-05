@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,8 +21,8 @@ import java.util.List;
 public class GlobalExceptionHandler {
 
     /**
-     * Trata casos em que um registo não existe na base de dados ou não pertence
-     * ao utilizador autenticado (HTTP 404 Not Found).
+     * Trata casos em que um registro não existe no banco de dados ou não pertence
+     * ao usuário autenticado (HTTP 404 Not Found).
      */
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErroResposta> tratarEntidadeNaoEncontrada(
@@ -103,6 +104,26 @@ public class GlobalExceptionHandler {
                 status.value(),
                 status.getReasonPhrase(),
                 "Formato de requisição inválido. Verifique a sintaxe do JSON, datas e valores permitidos.",
+                request.getRequestURI(),
+                List.of()
+        );
+        return ResponseEntity.status(status).body(corpo);
+    }
+
+    /**
+     * Trata requisições feitas para rotas ou endpoints inexistentes na API (HTTP 404 Not Found).
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErroResposta> tratarRotaNaoEncontrada(
+            NoResourceFoundException ex,
+            HttpServletRequest request) {
+
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        ErroResposta corpo = new ErroResposta(
+                LocalDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                "O recurso ou endpoint solicitado não foi encontrado.",
                 request.getRequestURI(),
                 List.of()
         );
