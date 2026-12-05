@@ -1,10 +1,10 @@
 CREATE DATABASE  IF NOT EXISTS `financas_db` /*!40100 DEFAULT CHARACTER SET latin1 COLLATE latin1_swedish_ci */;
 USE `financas_db`;
--- MySQL dump 10.13  Distrib 8.0.42, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.38, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: financas_db
 -- ------------------------------------------------------
--- Server version	5.5.5-10.4.27-MariaDB
+-- Server version	5.5.5-10.4.32-MariaDB
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -69,6 +69,32 @@ INSERT INTO `meio_pagamento` VALUES (6,'Boleto'),(2,'Cartão de Crédito'),(3,'C
 UNLOCK TABLES;
 
 --
+-- Table structure for table `tag`
+--
+
+DROP TABLE IF EXISTS `tag`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `nome` varchar(50) NOT NULL,
+  `fk_usuario_id` bigint(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `fk_tag_usuario` (`fk_usuario_id`),
+  CONSTRAINT `fk_tag_usuario` FOREIGN KEY (`fk_usuario_id`) REFERENCES `usuario` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `tag`
+--
+
+LOCK TABLES `tag` WRITE;
+/*!40000 ALTER TABLE `tag` DISABLE KEYS */;
+/*!40000 ALTER TABLE `tag` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `transacao`
 --
 
@@ -87,11 +113,14 @@ CREATE TABLE `transacao` (
   `total_parcelas` int(11) DEFAULT NULL,
   `fk_categoria_id` bigint(20) NOT NULL,
   `fk_meio_pagamento_id` bigint(20) NOT NULL,
+  `fk_usuario_id` bigint(20) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_transacao_categoria` (`fk_categoria_id`),
   KEY `fk_transacao_meio_pagamento` (`fk_meio_pagamento_id`),
+  KEY `fk_transacao_usuario` (`fk_usuario_id`),
   CONSTRAINT `fk_transacao_categoria` FOREIGN KEY (`fk_categoria_id`) REFERENCES `categoria` (`id`),
-  CONSTRAINT `fk_transacao_meio_pagamento` FOREIGN KEY (`fk_meio_pagamento_id`) REFERENCES `meio_pagamento` (`id`)
+  CONSTRAINT `fk_transacao_meio_pagamento` FOREIGN KEY (`fk_meio_pagamento_id`) REFERENCES `meio_pagamento` (`id`),
+  CONSTRAINT `fk_transacao_usuario` FOREIGN KEY (`fk_usuario_id`) REFERENCES `usuario` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -103,6 +132,58 @@ LOCK TABLES `transacao` WRITE;
 /*!40000 ALTER TABLE `transacao` DISABLE KEYS */;
 /*!40000 ALTER TABLE `transacao` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `transacao_tag`
+--
+
+DROP TABLE IF EXISTS `transacao_tag`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `transacao_tag` (
+  `fk_transacao_id` bigint(20) NOT NULL,
+  `fk_tag_id` bigint(20) NOT NULL,
+  PRIMARY KEY (`fk_transacao_id`,`fk_tag_id`),
+  KEY `fk_transacao_tag_tag` (`fk_tag_id`),
+  CONSTRAINT `fk_transacao_tag_tag` FOREIGN KEY (`fk_tag_id`) REFERENCES `tag` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_transacao_tag_transacao` FOREIGN KEY (`fk_transacao_id`) REFERENCES `transacao` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `transacao_tag`
+--
+
+LOCK TABLES `transacao_tag` WRITE;
+/*!40000 ALTER TABLE `transacao_tag` DISABLE KEYS */;
+/*!40000 ALTER TABLE `transacao_tag` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `usuario`
+--
+
+DROP TABLE IF EXISTS `usuario`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usuario` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `nome` varchar(100) NOT NULL,
+  `email` varchar(150) NOT NULL,
+  `perfil` varchar(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `usuario`
+--
+
+LOCK TABLES `usuario` WRITE;
+/*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
+/*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -113,4 +194,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-30 21:27:43
+-- Dump completed on 2026-12-03 21:34:41
