@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pessoais — Acesso Seguro</title>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc;
+        }
+        .card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 16px;
+            padding: 2.5rem; width: 100%; max-width: 420px; text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+        h1 { margin: 0 0 0.5rem; font-size: 1.6rem; color: #38bdf8; }
+        p { margin: 0 0 1.75rem; color: #94a3b8; font-size: 0.95rem; line-height: 1.5; }
+        .turnstile-box { display: flex; justify-content: center; margin-bottom: 1.5rem; min-height: 65px; }
+        button {
+            width: 100%; padding: 0.85rem 1rem; border: none; border-radius: 10px;
+            font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s;
+            background: #2563eb; color: #fff;
+        }
+        button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+        button:not(:disabled):hover { background: #1d4ed8; }
+        .status { margin-top: 1rem; font-size: 0.88rem; min-height: 1.2rem; }
+        .erro { color: #f87171; }
+        .ok { color: #4ade80; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Finanças Pessoais</h1>
+    <p>Complete a verificação de segurança da Cloudflare para liberar o acesso com a sua conta Google.</p>
+
+    <div class="turnstile-box">
+        <div class="cf-turnstile"
+             data-sitekey="0x4AAAAAAGixJRw9kEa41w4f"
+             data-theme="dark"
+             data-callback="aoValidarTurnstile"
+             data-expired-callback="aoExpirarTurnstile">
+        </div>
+    </div>
+
+    <button id="btnGoogle" disabled onclick="iniciarLoginGoogle()">
+        Entrar com Google
+    </button>
+
+    <div id="mensagem" class="status"></div>
+</div>
+
+<script>
+    let tokenTurnstile = null;
+    const btnGoogle = document.getElementById('btnGoogle');
+    const mensagem = document.getElementById('mensagem');
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('erro') === 'turnstile') {
+        mensagem.className = 'status erro';
+        mensagem.textContent = 'Complete a verificação Cloudflare Turnstile antes de entrar.';
+    } else if (params.has('logout')) {
+        mensagem.className = 'status ok';
+        mensagem.textContent = 'Sessão encerrada com segurança.';
+    }
+
+    function aoValidarTurnstile(token) {
+        tokenTurnstile = token;
+        btnGoogle.disabled = false;
+        mensagem.className = 'status ok';
+        mensagem.textContent = 'Verificação concluída. Pode avançar com o login.';
+    }
+
+    function aoExpirarTurnstile() {
+        tokenTurnstile = null;
+        btnGoogle.disabled = true;
+        mensagem.className = 'status erro';
+        mensagem.textContent = 'A verificação expirou. Marque a caixa novamente.';
+    }
+
+    async function iniciarLoginGoogle() {
+        if (!tokenTurnstile) return;
+        btnGoogle.disabled = true;
+        mensagem.className = 'status';
+        mensagem.textContent = 'Validando token com o servidor...';
+
+        try {
+            const resposta = await fetch('/api/public/turnstile/verificar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: tokenTurnstile })
+            });
+
+            if (resposta.ok) {
+                window.location.href = '/oauth2/authorization/google';
+            } else {
+                const dados = await resposta.json();
+                mensagem.className = 'status erro';
+                mensagem.textContent = dados.mensagem || 'Falha na validação de segurança.';
+                if (window.turnstile) turnstile.reset();
+            }
+        } catch (e) {
+            mensagem.className = 'status erro';
+            mensagem.textContent = 'Erro de comunicação com o back-end.';
+            btnGoogle.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

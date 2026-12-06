@@ -1,2 +1,6 @@
-
+# Pastas locais com chaves e credenciais sensíveis
+Autenticação Claudflare/
 Autenticação Google/
+
+# Arquivo do IntelliJ que guarda variáveis de ambiente locais
+**/.idea/workspace.xml

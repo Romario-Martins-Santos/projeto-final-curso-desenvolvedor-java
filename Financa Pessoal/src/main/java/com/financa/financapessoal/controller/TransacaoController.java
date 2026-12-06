@@ -3,6 +3,7 @@ package com.financa.financapessoal.controller;
 import com.financa.financapessoal.dto.TransacaoRequestDTO;
 import com.financa.financapessoal.dto.TransacaoResponseDTO;
 import com.financa.financapessoal.model.Tipo;
+import com.financa.financapessoal.security.UsuarioAutenticadoService;
 import com.financa.financapessoal.service.TransacaoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,7 @@ import java.util.List;
 /**
  * Controlador REST responsável por expor os endpoints de consulta, registo,
  * atualização, exclusão e resumo financeiro da entidade {@link com.financa.financapessoal.model.Transacao},
- * garantindo o isolamento estrito dos dados por utilizador.
+ * garantindo o isolamento estrito dos dados por utilizador autenticado.
  */
 @RestController
 @RequestMapping("/api/transacoes")
@@ -32,13 +33,13 @@ import java.util.List;
 public class TransacaoController {
 
     private final TransacaoService transacaoService;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     /**
-     * Lista as transações do utilizador informado, permitindo aplicar filtros opcionais
+     * Lista as transações do utilizador autenticado, permitindo aplicar filtros opcionais
      * por mês de referência ({@code AAAA-MM}), tipo ({@link Tipo#ENTRADA} ou {@link Tipo#SAIDA}),
      * categoria ou tag.
      *
-     * @param usuarioId     Identificador único do utilizador proprietário.
      * @param mesReferencia Filtro opcional pelo mês de competência (ex: "2026-12").
      * @param tipo          Filtro opcional pela natureza da movimentação.
      * @param categoriaId   Filtro opcional pelo identificador da categoria.
@@ -47,12 +48,12 @@ public class TransacaoController {
      */
     @GetMapping
     public ResponseEntity<List<TransacaoResponseDTO>> listar(
-            @RequestParam Long usuarioId,
             @RequestParam(required = false) String mesReferencia,
             @RequestParam(required = false) Tipo tipo,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Long tagId) {
 
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         List<TransacaoResponseDTO> transacoes;
 
         if (mesReferencia != null && !mesReferencia.isBlank()) {
@@ -72,33 +73,27 @@ public class TransacaoController {
 
     /**
      * Busca uma transação específica pelo seu identificador, validando se pertence
-     * ao utilizador informado.
+     * ao utilizador autenticado.
      *
-     * @param id        Identificador único da transação.
-     * @param usuarioId Identificador único do utilizador proprietário.
+     * @param id Identificador único da transação.
      * @return Resposta HTTP 200 (OK) com os dados da transação encontrada.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<TransacaoResponseDTO> buscarPorId(
-            @PathVariable Long id,
-            @RequestParam Long usuarioId) {
-
+    public ResponseEntity<TransacaoResponseDTO> buscarPorId(@PathVariable Long id) {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         return ResponseEntity.ok(transacaoService.buscarPorIdEUsuario(id, usuarioId));
     }
 
     /**
-     * Calcula o resumo financeiro mensal do utilizador informado (total de entradas,
+     * Calcula o resumo financeiro mensal do utilizador autenticado (total de entradas,
      * total de saídas e saldo líquido) para o mês de referência especificado.
      *
-     * @param usuarioId     Identificador único do utilizador proprietário.
      * @param mesReferencia Mês de referência no formato {@code AAAA-MM} (ex: "2026-12").
      * @return Resposta HTTP 200 (OK) com os totais consolidados do período.
      */
     @GetMapping("/resumo")
-    public ResponseEntity<ResumoMensalDTO> obterResumoMensal(
-            @RequestParam Long usuarioId,
-            @RequestParam String mesReferencia) {
-
+    public ResponseEntity<ResumoMensalDTO> obterResumoMensal(@RequestParam String mesReferencia) {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         String mesNormalizado = mesReferencia.trim();
         BigDecimal totalEntradas = transacaoService.calcularTotalPorMesETipo(usuarioId, mesNormalizado, Tipo.ENTRADA);
         BigDecimal totalSaidas = transacaoService.calcularTotalPorMesETipo(usuarioId, mesNormalizado, Tipo.SAIDA);
@@ -115,51 +110,44 @@ public class TransacaoController {
     }
 
     /**
-     * Regista uma nova transação financeira vinculada ao utilizador informado
+     * Regista uma nova transação financeira vinculada ao utilizador autenticado
      * após validar os dados e regras de negócio.
      *
-     * @param usuarioId Identificador único do utilizador proprietário.
-     * @param dto       Dados da nova transação.
+     * @param dto Dados da nova transação.
      * @return Resposta HTTP 201 (Created) com a transação recém-criada.
      */
     @PostMapping
-    public ResponseEntity<TransacaoResponseDTO> criar(
-            @RequestParam Long usuarioId,
-            @Valid @RequestBody TransacaoRequestDTO dto) {
-
+    public ResponseEntity<TransacaoResponseDTO> criar(@Valid @RequestBody TransacaoRequestDTO dto) {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         TransacaoResponseDTO transacaoCriada = transacaoService.criar(dto, usuarioId);
         return ResponseEntity.status(HttpStatus.CREATED).body(transacaoCriada);
     }
 
     /**
-     * Atualiza os dados de uma transação existente pertencente ao utilizador informado.
+     * Atualiza os dados de uma transação existente pertencente ao utilizador autenticado.
      *
-     * @param id        Identificador único da transação a ser atualizada.
-     * @param usuarioId Identificador único do utilizador proprietário.
-     * @param dto       Novos dados da transação.
+     * @param id  Identificador único da transação a ser atualizada.
+     * @param dto Novos dados da transação.
      * @return Resposta HTTP 200 (OK) com a transação atualizada.
      */
     @PutMapping("/{id}")
     public ResponseEntity<TransacaoResponseDTO> atualizar(
             @PathVariable Long id,
-            @RequestParam Long usuarioId,
             @Valid @RequestBody TransacaoRequestDTO dto) {
 
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         return ResponseEntity.ok(transacaoService.atualizar(id, dto, usuarioId));
     }
 
     /**
-     * Remove uma transação pertencente ao utilizador informado.
+     * Remove uma transação pertencente ao utilizador autenticado.
      *
-     * @param id        Identificador único da transação a ser excluída.
-     * @param usuarioId Identificador único do utilizador proprietário.
+     * @param id Identificador único da transação a ser excluída.
      * @return Resposta HTTP 204 (No Content) após a remoção.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(
-            @PathVariable Long id,
-            @RequestParam Long usuarioId) {
-
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
         transacaoService.excluir(id, usuarioId);
         return ResponseEntity.noContent().build();
     }
