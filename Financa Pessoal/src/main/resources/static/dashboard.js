@@ -3,7 +3,12 @@ let categoriasCache = [];
 let meiosPagamentoCache = [];
 let tagsCache = [];
 let transacoesCache = [];
+let transacoesFiltradasCache = [];
+let resumoCategoriasCache = [];
 let ordenacaoAtual = {coluna: 'dataTransacao', direcao: 'desc'};
+let ordenacaoResumoCat = {coluna: 'total', direcao: 'desc'};
+let chartEntradasSaidasInstance = null;
+let chartGastosCategoriaInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     const hoje = new Date();
@@ -13,6 +18,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('filtroMes').value = mesAtualIso;
     document.getElementById('dataTransacao').value = dataAtual;
     document.getElementById('mesReferencia').value = mesAtualIso;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            fecharModalCategorias();
+        }
+    });
 
     await carregarPerfil();
     await Promise.all([carregarCategorias(), carregarMeiosPagamento(), carregarTags()]);
@@ -306,7 +317,7 @@ function obterValorOrdenacao(t, coluna) {
 }
 
 function atualizarIconesOrdenacao() {
-    document.querySelectorAll('th.sortable').forEach(th => {
+    document.querySelectorAll('th.sortable[data-col]').forEach(th => {
         const icon = th.querySelector('.sort-icon');
         if (!icon) return;
         if (th.dataset.col === ordenacaoAtual.coluna) {
@@ -403,6 +414,7 @@ function aplicarFiltros() {
         return String(valA).localeCompare(String(valB), 'pt-BR') * fator;
     });
 
+    transacoesFiltradasCache = [...lista];
     atualizarResumoFiltro(lista);
     atualizarIconesOrdenacao();
     renderizarTabelaTransacoes(lista);
@@ -443,6 +455,237 @@ function renderizarTabelaTransacoes(lista) {
             </tr>
         `;
     }).join('');
+}
+
+// 4. MODAL GRÁFICO: TOTAIS E ANÁLISE POR CATEGORIA
+function abrirModalCategorias() {
+    const modal = document.getElementById('modalCategorias');
+    if (!modal) return;
+
+    const subtitulo = document.getElementById('modalCategoriasSubtitulo');
+    if (subtitulo) {
+        subtitulo.textContent = `${transacoesFiltradasCache.length} lançamento(s) filtrado(s)`;
+    }
+
+    const mapaConsolidado = new Map();
+    transacoesFiltradasCache.forEach(t => {
+        const nomeCat = t.categoria ? t.categoria.nome : 'Não Identificado';
+        const chave = `${nomeCat}__${t.tipo}`;
+        if (!mapaConsolidado.has(chave)) {
+            mapaConsolidado.set(chave, {
+                categoria: nomeCat,
+                tipo: t.tipo,
+                total: 0
+            });
+        }
+        mapaConsolidado.get(chave).total += Number(t.valor || 0);
+    });
+
+    resumoCategoriasCache = Array.from(mapaConsolidado.values());
+    ordenacaoResumoCat = {coluna: 'total', direcao: 'desc'};
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    renderizarTabelaResumoCategorias();
+    renderizarGraficosCategorias();
+}
+
+function fecharModalCategorias() {
+    const modal = document.getElementById('modalCategorias');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+function ordenarResumoCategorias(coluna) {
+    if (ordenacaoResumoCat.coluna === coluna) {
+        ordenacaoResumoCat.direcao = ordenacaoResumoCat.direcao === 'asc' ? 'desc' : 'asc';
+    } else {
+        ordenacaoResumoCat.coluna = coluna;
+        ordenacaoResumoCat.direcao = coluna === 'total' ? 'desc' : 'asc';
+    }
+    renderizarTabelaResumoCategorias();
+}
+
+function renderizarTabelaResumoCategorias() {
+    const tbody = document.getElementById('tbodyResumoCategorias');
+    if (!tbody) return;
+
+    const {coluna, direcao} = ordenacaoResumoCat;
+    const fator = direcao === 'asc' ? 1 : -1;
+
+    const listaOrdenada = [...resumoCategoriasCache].sort((a, b) => {
+        if (coluna === 'total') {
+            return (a.total - b.total) * fator;
+        }
+        return String(a[coluna]).localeCompare(String(b[coluna]), 'pt-BR') * fator;
+    });
+
+    document.querySelectorAll('th.sortable[data-col-modal]').forEach(th => {
+        const icon = th.querySelector('.sort-icon-modal');
+        if (!icon) return;
+        if (th.dataset.colModal === coluna) {
+            icon.textContent = direcao === 'asc' ? '▲' : '▼';
+        } else {
+            icon.textContent = '';
+        }
+    });
+
+    if (listaOrdenada.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">Nenhum lançamento encontrado para os filtros aplicados.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = listaOrdenada.map(item => {
+        const isEntrada = item.tipo === 'ENTRADA';
+        const pillClass = isEntrada ? 'entrada' : 'saida';
+        const tipoLabel = isEntrada ? 'Entrada' : 'Saída';
+        return `
+            <tr>
+                <td style="font-weight:600;">${item.categoria}</td>
+                <td><span class="tipo-pill ${pillClass}">${tipoLabel}</span></td>
+                <td class="text-right nowrap" style="font-weight:700;">${formatarMoeda(item.total)}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderizarGraficosCategorias() {
+    if (typeof Chart === 'undefined') return;
+
+    if (chartEntradasSaidasInstance) {
+        chartEntradasSaidasInstance.destroy();
+        chartEntradasSaidasInstance = null;
+    }
+    if (chartGastosCategoriaInstance) {
+        chartGastosCategoriaInstance.destroy();
+        chartGastosCategoriaInstance = null;
+    }
+
+    const totalEntradas = transacoesFiltradasCache
+        .filter(t => t.tipo === 'ENTRADA')
+        .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+
+    const totalSaidas = transacoesFiltradasCache
+        .filter(t => t.tipo === 'SAIDA')
+        .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+
+    // 1. Gráfico de Barras: Entradas vs. Saídas
+    const ctxBarras = document.getElementById('chartEntradasSaidas');
+    if (ctxBarras) {
+        chartEntradasSaidasInstance = new Chart(ctxBarras, {
+            type: 'bar',
+            data: {
+                labels: ['Entradas', 'Saídas'],
+                datasets: [{
+                    data: [totalEntradas, totalSaidas],
+                    backgroundColor: ['rgba(74, 222, 128, 0.85)', 'rgba(249, 115, 22, 0.9)'],
+                    borderColor: ['#4ade80', '#f97316'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    maxBarThickness: 120
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#f8fafc',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: (ctx) => ` ${formatarMoeda(ctx.raw)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {color: '#cbd5e1', font: {weight: '600'}},
+                        grid: {color: 'rgba(51, 65, 85, 0.45)'}
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#94a3b8',
+                            callback: (val) => Number(val).toLocaleString('pt-BR')
+                        },
+                        grid: {color: 'rgba(51, 65, 85, 0.45)'}
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Gráfico de Rosca: Gastos por Categoria (Saídas)
+    const saidasPorCategoria = resumoCategoriasCache
+        .filter(item => item.tipo === 'SAIDA' && item.total > 0)
+        .sort((a, b) => b.total - a.total);
+
+    const ctxRosca = document.getElementById('chartGastosCategoria');
+    const msgSemSaidas = document.getElementById('msgSemSaidasChart');
+
+    if (saidasPorCategoria.length === 0) {
+        if (ctxRosca) ctxRosca.classList.add('hidden');
+        if (msgSemSaidas) msgSemSaidas.classList.remove('hidden');
+        return;
+    }
+
+    if (ctxRosca) ctxRosca.classList.remove('hidden');
+    if (msgSemSaidas) msgSemSaidas.classList.add('hidden');
+
+    const paletaCores = [
+        '#fb7185', '#38bdf8', '#c084fc', '#fbbf24', '#2dd4bf',
+        '#818cf8', '#fb923c', '#34d399', '#f472b6', '#60a5fa',
+        '#a78bfa', '#facc15'
+    ];
+
+    chartGastosCategoriaInstance = new Chart(ctxRosca, {
+        type: 'doughnut',
+        data: {
+            labels: saidasPorCategoria.map(s => s.categoria),
+            datasets: [{
+                data: saidasPorCategoria.map(s => s.total),
+                backgroundColor: saidasPorCategoria.map((_, idx) => paletaCores[idx % paletaCores.length]),
+                borderColor: '#0f172a',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '56%',
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        color: '#cbd5e1',
+                        boxWidth: 14,
+                        padding: 12,
+                        font: {size: 12}
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#1e293b',
+                    titleColor: '#f8fafc',
+                    bodyColor: '#f8fafc',
+                    borderColor: '#334155',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: (ctx) => {
+                            const valor = Number(ctx.raw || 0);
+                            const perc = totalSaidas > 0 ? ((valor / totalSaidas) * 100).toFixed(1) : '0.0';
+                            return ` ${ctx.label}: ${formatarMoeda(valor)} (${perc}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
 }
 
 async function salvarTransacao(e) {
@@ -543,7 +786,7 @@ async function excluirTransacao(id) {
     }
 }
 
-// 4. ÁREA ADMINISTRATIVA (CATEGORIAS, MEIOS E USUÁRIOS)
+// 5. ÁREA ADMINISTRATIVA (CATEGORIAS, MEIOS E USUÁRIOS)
 function renderizarAdminCategorias() {
     const tbody = document.getElementById('tbodyAdminCategorias');
     if (!tbody) return;

@@ -349,6 +349,21 @@ button.secondary:hover {
     background: #475569;
 }
 
+button.btn-chart {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--primary);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button.btn-chart:hover {
+    background: rgba(56, 189, 248, 0.26);
+    border-color: var(--primary);
+}
+
 button.btn-sm {
     padding: 0.45rem 0.85rem;
     font-size: 0.82rem;
@@ -447,7 +462,8 @@ th.sortable:hover {
     color: var(--primary);
 }
 
-.sort-icon {
+.sort-icon,
+.sort-icon-modal {
     display: inline-block;
     margin-left: 0.25rem;
     font-size: 0.72rem;
@@ -456,6 +472,10 @@ th.sortable:hover {
 
 .nowrap {
     white-space: nowrap;
+}
+
+.text-right {
+    text-align: right;
 }
 
 tr:hover td {
@@ -472,6 +492,142 @@ tr:hover td {
     margin: 0.1rem;
 }
 
+/* Modal de Gráficos por Categoria */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 1120px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.modal-header {
+    background: linear-gradient(90deg, #1d4ed8, #0284c7);
+    color: #fff;
+    padding: 0.95rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.modal-sub-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.35);
+    color: #f8fafc;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+}
+
+.modal-close {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.65rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+    opacity: 0.85;
+    transition: opacity 0.15s;
+}
+
+.modal-close:hover {
+    opacity: 1;
+}
+
+.modal-body {
+    padding: 1.35rem;
+    overflow-y: auto;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 820px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.chart-card {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+}
+
+.chart-card h3 {
+    margin: 0 0 0.85rem;
+    font-size: 0.92rem;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.chart-canvas-wrap {
+    position: relative;
+    height: 270px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-chart-msg {
+    position: absolute;
+    color: var(--muted);
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.consolidated-title {
+    margin: 0 0 0.65rem;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+
+.tipo-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.tipo-pill.entrada {
+    background: rgba(74, 222, 128, 0.16);
+    color: var(--green);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.tipo-pill.saida {
+    background: rgba(248, 113, 113, 0.18);
+    color: var(--red);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
 /* Alertas e Grids Auxiliares */
 .toast {
     position: fixed;
@@ -483,7 +639,7 @@ tr:hover td {
     font-weight: 600;
     display: none;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-    z-index: 999;
+    z-index: 1100;
 }
 
 .toast.ok {

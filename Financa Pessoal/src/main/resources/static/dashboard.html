@@ -166,6 +166,9 @@
                     <span id="resumoFiltroInfo" class="filter-summary-badge"></span>
                 </div>
                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="btn-chart btn-sm" onclick="abrirModalCategorias()">
+                        📊 Totais por Categoria
+                    </button>
                     <button type="button" class="secondary btn-sm" onclick="voltarMesAtual()">Mês Atual</button>
                     <button type="button" class="secondary btn-sm" onclick="limparFiltros()">Limpar Filtros</button>
                 </div>
@@ -369,8 +372,64 @@
     </section>
 </main>
 
+<!-- MODAL: TOTAIS E ANÁLISE POR CATEGORIA -->
+<div id="modalCategorias" class="modal-overlay hidden" onclick="fecharModalCategorias()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                <h2 style="margin:0; font-size:1.15rem;">📊 Totais e Análise por Categoria</h2>
+                <span id="modalCategoriasSubtitulo" class="modal-sub-badge"></span>
+            </div>
+            <button type="button" class="modal-close" onclick="fecharModalCategorias()" aria-label="Fechar">&times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>📊 Entradas vs. Saídas</h3>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="chartEntradasSaidas"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>🍩 Gastos por Categoria (Saídas)</h3>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="chartGastosCategoria"></canvas>
+                        <div id="msgSemSaidasChart" class="empty-chart-msg hidden">
+                            Nenhuma saída nos lançamentos filtrados.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="consolidated-title">Resumo Consolidado dos Lançamentos Filtrados:</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th class="sortable" data-col-modal="categoria" onclick="ordenarResumoCategorias('categoria')">
+                            Categoria <span class="sort-icon-modal"></span>
+                        </th>
+                        <th class="sortable" data-col-modal="tipo" onclick="ordenarResumoCategorias('tipo')">
+                            Tipo <span class="sort-icon-modal"></span>
+                        </th>
+                        <th class="sortable text-right" data-col-modal="total"
+                            onclick="ordenarResumoCategorias('total')">
+                            Total Acumulado (R$) <span class="sort-icon-modal"></span>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyResumoCategorias"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>
