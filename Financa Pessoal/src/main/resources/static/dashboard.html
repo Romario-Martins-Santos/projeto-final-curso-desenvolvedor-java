@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pessoais — Painel</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>Finanças Pessoais</h1>
+    </div>
+    <div class="user-bar">
+        <span id="userInfo" style="font-size: 0.9rem; color: var(--muted);">Carregando perfil...</span>
+        <span id="userRoleBadge" class="badge">CLIENTE</span>
+        <a id="btnSwagger" href="/swagger-ui/index.html" target="_blank" class="btn-link hidden">API Docs (Swagger)</a>
+        <form action="/logout" method="post" style="margin:0;">
+            <button type="submit" class="btn-link btn-logout">Sair</button>
+        </form>
+    </div>
+</header>
+
+<main>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="trocarAba('tabTransacoes', this)">Visão Geral &amp; Transações</button>
+        <button class="tab-btn" onclick="trocarAba('tabTags', this)"
+                style="display: inline-flex; align-items: center; gap: 0.4rem;">
+            Minhas Tags
+            <span class="tooltip-help tooltip-down" tabindex="0" aria-label="O que são Tags?"
+                  onclick="event.stopPropagation()">?
+                <span class="tooltip-text">
+                    Etiquetas livres para agrupar lançamentos de categorias diferentes sob o mesmo contexto.<br><br>
+                    <strong>Exemplos:</strong><br>
+                    • <em>"Viagem"</em>: reúne gastos de Transporte, Alimentação e Lazer de um mesmo passeio.<br>
+                    • <em>"Imposto de Renda"</em>: marca despesas de Saúde e Educação ao longo do ano para facilitar sua declaração.<br><br>
+                    Clique nesta aba para criar suas etiquetas e usá-las no formulário de <strong>Nova Transação</strong>.
+                </span>
+            </span>
+        </button>
+        <button id="btnTabAdmin" class="tab-btn hidden" onclick="trocarAba('tabAdmin', this)">Administração</button>
+    </div>
+
+    <!-- ABA 1: TRANSAÇÕES E RESUMO -->
+    <section id="tabTransacoes" class="tab-panel active">
+        <div class="summary-header">
+            <h2 style="margin:0; font-size:1.15rem;">Resumo Mensal</h2>
+            <div style="display:flex; align-items:center; gap:0.6rem;">
+                <label for="filtroMes" style="margin:0;">Mês de referência:</label>
+                <input type="month" id="filtroMes" style="width:auto;" onchange="carregarResumoETransacoes()">
+                <button class="secondary" onclick="listarTodasTransacoes()">Ver Todas</button>
+            </div>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card">
+                <h3>Total de Entradas</h3>
+                <div id="cardEntradas" class="valor entrada">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Total de Saídas</h3>
+                <div id="cardSaidas" class="valor saida">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Saldo Líquido</h3>
+                <div id="cardSaldo" class="valor saldo">R$ 0,00</div>
+            </div>
+        </div>
+
+        <!-- Formulário de Lançamento -->
+        <div class="card" style="margin-bottom: 1.75rem;">
+            <h2 id="formTitulo" style="margin:0; font-size:1.1rem; color:var(--primary);">Nova Transação</h2>
+            <form id="formTransacao" onsubmit="salvarTransacao(event)">
+                <input type="hidden" id="transacaoId">
+                <div class="form-grid">
+                    <div>
+                        <label for="dataTransacao">Data *</label>
+                        <input type="date" id="dataTransacao" required onchange="sincronizarMesReferencia()">
+                    </div>
+                    <div>
+                        <label for="tipo">Tipo *</label>
+                        <select id="tipo" required onchange="filtrarCategoriasPorTipo()">
+                            <option value="SAIDA">SAÍDA (Despesa)</option>
+                            <option value="ENTRADA">ENTRADA (Receita)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mesReferencia" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                            Mês Competência *
+                            <span class="tooltip-help" tabindex="0" aria-label="O que é Mês Competência?">?
+                                <span class="tooltip-text">
+                                    É o mês em que esse valor será somado no seu <strong>Resumo Mensal</strong>.<br><br>
+                                    Na maioria das vezes é o mesmo mês da <em>Data</em> (preenchido automaticamente). Só altere quando o impacto no seu bolso for em outro mês — como uma compra no cartão no fim de novembro que você vai pagar na fatura de <strong>12/2026</strong>.
+                                </span>
+                            </span>
+                        </label>
+                        <input type="month" id="mesReferencia" required>
+                    </div>
+                    <div>
+                        <label for="valor">Valor (R$) *</label>
+                        <input type="number" id="valor" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                    <div>
+                        <label for="categoriaId">Categoria *</label>
+                        <select id="categoriaId" required></select>
+                    </div>
+                    <div>
+                        <label for="meioPagamentoId">Meio de Pagamento *</label>
+                        <select id="meioPagamentoId" required></select>
+                    </div>
+                    <div>
+                        <label for="descricao">Descrição</label>
+                        <input type="text" id="descricao" maxlength="255" placeholder="Ex: Supermercado, Salário...">
+                    </div>
+                    <div>
+                        <label for="bandeira">Bandeira Cartão (opcional)</label>
+                        <select id="bandeira">
+                            <option value="">Nenhuma</option>
+                            <option value="Visa">Visa</option>
+                            <option value="Elo">Elo</option>
+                            <option value="Mastercard">Mastercard</option>
+                            <option value="Diners">Diners</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="parcelaAtual">Parcela Atual (opcional)</label>
+                        <input type="number" id="parcelaAtual" min="1" placeholder="1">
+                    </div>
+                    <div>
+                        <label for="totalParcelas">Total Parcelas (opcional)</label>
+                        <input type="number" id="totalParcelas" min="1" placeholder="12">
+                    </div>
+                </div>
+
+                <div style="margin-top: 0.9rem;">
+                    <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                        Tags (opcional)
+                        <span class="tooltip-help" tabindex="0" aria-label="O que são Tags?">?
+                            <span class="tooltip-text">
+                                Etiquetas livres para agrupar lançamentos de categorias diferentes sob o mesmo contexto.<br><br>
+                                <strong>Exemplos:</strong><br>
+                                • <em>"Viagem"</em>: reúne gastos de Transporte, Alimentação e Lazer de um mesmo passeio.<br>
+                                • <em>"Imposto de Renda"</em>: marca despesas de Saúde e Educação ao longo do ano para facilitar sua declaração.<br><br>
+                                Crie suas etiquetas na aba <strong>Minhas Tags</strong>.
+                            </span>
+                        </span>
+                    </label>
+                    <div id="listaTagsCheckboxes" class="tags-selector"></div>
+                </div>
+
+                <div class="actions-row">
+                    <button type="submit" class="primary" id="btnSalvarTransacao">Registrar Transação</button>
+                    <button type="button" class="secondary hidden" id="btnCancelarEdicao"
+                            onclick="limparFormularioTransacao()">Cancelar Edição
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabela de Transações -->
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                <h2 style="margin:0; font-size:1.1rem;">Movimentações</h2>
+                <select id="filtroTipo" style="width:auto;" onchange="aplicarFiltroTipo()">
+                    <option value="">Todos os tipos</option>
+                    <option value="ENTRADA">Somente Entradas</option>
+                    <option value="SAIDA">Somente Saídas</option>
+                </select>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th class="sortable" data-col="dataTransacao" onclick="ordenarTransacoes('dataTransacao')">Data
+                            <span class="sort-icon"></span></th>
+                        <th class="sortable" data-col="valor" onclick="ordenarTransacoes('valor')">Valor <span
+                                class="sort-icon"></span></th>
+                        <th class="sortable" data-col="tipo" onclick="ordenarTransacoes('tipo')">Tipo <span
+                                class="sort-icon"></span></th>
+                        <th class="sortable" data-col="categoria" onclick="ordenarTransacoes('categoria')">Categoria
+                            <span class="sort-icon"></span></th>
+                        <th class="sortable" data-col="descricao" onclick="ordenarTransacoes('descricao')">Descrição
+                            <span class="sort-icon"></span></th>
+                        <th class="sortable" data-col="tags" onclick="ordenarTransacoes('tags')">Tags <span
+                                class="sort-icon"></span></th>
+                        <th class="sortable" data-col="meioPagamento" onclick="ordenarTransacoes('meioPagamento')">Meio
+                            Pagto. <span class="sort-icon"></span></th>
+                        <th class="sortable" data-col="bandeira" onclick="ordenarTransacoes('bandeira')">Bandeira <span
+                                class="sort-icon"></span></th>
+                        <th class="sortable" data-col="mesReferencia" onclick="ordenarTransacoes('mesReferencia')">Mês
+                            Comp. <span class="sort-icon"></span></th>
+                        <th class="sortable" data-col="parcela" onclick="ordenarTransacoes('parcela')">Parcela <span
+                                class="sort-icon"></span></th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyTransacoes"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABA 2: TAGS PESSOAIS -->
+    <section id="tabTags" class="tab-panel">
+        <div class="card" style="max-width: 650px;">
+            <h2 style="margin-top:0; font-size:1.15rem; color:var(--primary); display:inline-flex; align-items:center; gap:0.45rem;">
+                Minhas Tags Personalizadas
+                <span class="tooltip-help" tabindex="0" aria-label="Como funcionam as Tags Personalizadas?">?
+                    <span class="tooltip-text">
+                        Cadastre aqui etiquetas livres para agrupar lançamentos de categorias diferentes sob o mesmo objetivo.<br><br>
+                        <strong>Sugestões:</strong> <em>"Fixo"</em>, <em>"Viagem"</em>, <em>"Imposto de Renda"</em> ou <em>"Reembolso"</em>.<br><br>
+                        Todas as tags criadas ficam disponíveis para seleção no formulário de <strong>Nova Transação</strong>.
+                    </span>
+                </span>
+            </h2>
+            <form onsubmit="criarTag(event)" style="display:flex; gap:0.65rem; margin-bottom:1.25rem;">
+                <input type="text" id="novaTagNome" maxlength="50"
+                       placeholder="Nome da tag (ex: Viagem, Fixo, Reembolso)" required>
+                <button type="submit" class="primary">Adicionar</button>
+            </form>
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tbodyTags"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ABA 3: ADMINISTRAÇÃO (RESTRITA AO PERFIL ADMIN) -->
+    <section id="tabAdmin" class="tab-panel">
+        <div class="two-cols" style="margin-bottom: 1.5rem;">
+            <div class="card">
+                <h2 style="margin-top:0; font-size:1.1rem; color:var(--amber);">Catálogo de Categorias</h2>
+                <form onsubmit="criarCategoria(event)"
+                      style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+                    <input type="text" id="novaCatNome" maxlength="50" placeholder="Nome da categoria" required
+                           style="flex:2; min-width:140px;">
+                    <select id="novaCatTipo" required style="flex:1; min-width:110px;">
+                        <option value="SAIDA">SAIDA</option>
+                        <option value="ENTRADA">ENTRADA</option>
+                    </select>
+                    <button type="submit" class="primary">Criar</button>
+                </form>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Tipo</th>
+                        <th>Ação</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyAdminCategorias"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-top:0; font-size:1.1rem; color:var(--amber);">Meios de Pagamento</h2>
+                <form onsubmit="criarMeioPagamento(event)" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+                    <input type="text" id="novoMeioNome" maxlength="50" placeholder="Ex: PIX, Cartão Crédito, Dinheiro"
+                           required>
+                    <button type="submit" class="primary">Criar</button>
+                </form>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Ação</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyAdminMeios"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0; font-size:1.1rem; color:var(--amber);">Usuários Cadastrados &amp; Permissões</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Perfil Atual</th>
+                        <th>Alterar Permissão</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyAdminUsuarios"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import com.financa.financapessoal.model.Usuario;
 import com.financa.financapessoal.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -19,6 +20,12 @@ public class UsuarioAutenticadoService {
 
     private final UsuarioRepository usuarioRepository;
 
+    @Value("${app.auth.bypass:false}")
+    private boolean authBypass;
+
+    @Value("${app.auth.bypass-email:}")
+    private String bypassEmail;
+
     /**
      * Obtém o utilizador autenticado a partir do contexto de segurança atual.
      *
@@ -26,15 +33,22 @@ public class UsuarioAutenticadoService {
      */
     public Usuario obterUsuarioAtual() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String email = null;
 
-        if (authentication == null || !authentication.isAuthenticated()
-                || !(authentication.getPrincipal() instanceof OAuth2User oAuth2User)) {
-            throw new IllegalArgumentException("Nenhum utilizador autenticado encontrado na sessão.");
+        if (authentication != null && authentication.isAuthenticated()) {
+            if (authentication.getPrincipal() instanceof OAuth2User oAuth2User) {
+                email = oAuth2User.getAttribute("email");
+            } else if (authBypass && authentication.getPrincipal() instanceof String principalEmail) {
+                email = principalEmail;
+            }
         }
 
-        String email = oAuth2User.getAttribute("email");
+        if ((email == null || email.isBlank()) && authBypass && bypassEmail != null && !bypassEmail.isBlank()) {
+            email = bypassEmail;
+        }
+
         if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("E-mail do utilizador autenticado não disponível.");
+            throw new IllegalArgumentException("Nenhum utilizador autenticado encontrado na sessão.");
         }
 
         return usuarioRepository.findByEmail(email.trim().toLowerCase())
