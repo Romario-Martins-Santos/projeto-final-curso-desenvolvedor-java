@@ -160,14 +160,85 @@
 
         <!-- Tabela de Transações -->
         <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
-                <h2 style="margin:0; font-size:1.1rem;">Movimentações</h2>
-                <select id="filtroTipo" style="width:auto;" onchange="aplicarFiltroTipo()">
-                    <option value="">Todos os tipos</option>
-                    <option value="ENTRADA">Somente Entradas</option>
-                    <option value="SAIDA">Somente Saídas</option>
-                </select>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <h2 style="margin:0; font-size:1.1rem;">Movimentações</h2>
+                    <span id="resumoFiltroInfo" class="filter-summary-badge"></span>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="secondary btn-sm" onclick="voltarMesAtual()">Mês Atual</button>
+                    <button type="button" class="secondary btn-sm" onclick="limparFiltros()">Limpar Filtros</button>
+                </div>
             </div>
+
+            <!-- Painel de Filtros e Pesquisa -->
+            <div class="filters-box">
+                <div class="filters-grid">
+                    <div>
+                        <label for="buscaDescricao">Descrição</label>
+                        <input type="text" id="buscaDescricao" placeholder="Digite para buscar..."
+                               oninput="aplicarFiltros()">
+                    </div>
+                    <div>
+                        <label for="buscaData">Data</label>
+                        <input type="date" id="buscaData" onchange="aplicarFiltros()">
+                    </div>
+                    <div>
+                        <label for="buscaMesCompetencia">Mês Competência</label>
+                        <input type="month" id="buscaMesCompetencia" onchange="aoMudarFiltroMesCompetencia()">
+                    </div>
+                    <div>
+                        <label for="buscaValor">Valor (R$)</label>
+                        <input type="number" id="buscaValor" step="0.01" min="0" placeholder="Ex: 150,00"
+                               oninput="aplicarFiltros()">
+                    </div>
+                    <div>
+                        <label for="filtroTipo">Tipo</label>
+                        <select id="filtroTipo" onchange="aplicarFiltros()">
+                            <option value="">Todos</option>
+                            <option value="ENTRADA">Entrada</option>
+                            <option value="SAIDA">Saída</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="buscaCategoria">Categoria</label>
+                        <select id="buscaCategoria" onchange="aplicarFiltros()">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="buscaTag">Tag</label>
+                        <select id="buscaTag" onchange="aplicarFiltros()">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="buscaMeioPagamento">Meio de Pagamento</label>
+                        <select id="buscaMeioPagamento" onchange="aplicarFiltros()">
+                            <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="buscaBandeira">Bandeira</label>
+                        <select id="buscaBandeira" onchange="aplicarFiltros()">
+                            <option value="">Todas</option>
+                            <option value="Visa">Visa</option>
+                            <option value="Elo">Elo</option>
+                            <option value="Mastercard">Mastercard</option>
+                            <option value="Diners">Diners</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="buscaParcelamento">Parcelamento</label>
+                        <select id="buscaParcelamento" onchange="aplicarFiltros()">
+                            <option value="">Todos</option>
+                            <option value="AVISTA">À vista</option>
+                            <option value="PARCELADO">Parcelado</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-wrap">
                 <table>
                     <thead>

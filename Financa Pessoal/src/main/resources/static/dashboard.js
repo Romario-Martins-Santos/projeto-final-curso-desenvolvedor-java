@@ -3,7 +3,7 @@ let categoriasCache = [];
 let meiosPagamentoCache = [];
 let tagsCache = [];
 let transacoesCache = [];
-let ordenacaoAtual = { coluna: 'dataTransacao', direcao: 'desc' };
+let ordenacaoAtual = {coluna: 'dataTransacao', direcao: 'desc'};
 
 document.addEventListener('DOMContentLoaded', async () => {
     const hoje = new Date();
@@ -36,7 +36,7 @@ function trocarAba(idAba, btn) {
 }
 
 function formatarMoeda(valor) {
-    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return Number(valor || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 }
 
 function formatarData(dataIso) {
@@ -49,6 +49,14 @@ function formatarMesBr(mesIso) {
     if (!mesIso || !mesIso.includes('-')) return mesIso || '';
     const [ano, mes] = mesIso.split('-');
     return `${mes}/${ano}`;
+}
+
+function normalizarTexto(texto) {
+    return String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
 }
 
 function sincronizarMesReferencia() {
@@ -94,6 +102,14 @@ async function carregarCategorias() {
     categoriasCache = await resp.json();
     filtrarCategoriasPorTipo();
     renderizarAdminCategorias();
+
+    const selectFiltroCat = document.getElementById('buscaCategoria');
+    if (selectFiltroCat) {
+        const atual = selectFiltroCat.value;
+        selectFiltroCat.innerHTML = '<option value="">Todas</option>' +
+            categoriasCache.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+        selectFiltroCat.value = atual;
+    }
 }
 
 function filtrarCategoriasPorTipo() {
@@ -116,6 +132,14 @@ async function carregarMeiosPagamento() {
         ? '<option value="">Nenhum meio cadastrado</option>'
         : meiosPagamentoCache.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
     renderizarAdminMeios();
+
+    const selectFiltroMeio = document.getElementById('buscaMeioPagamento');
+    if (selectFiltroMeio) {
+        const atual = selectFiltroMeio.value;
+        selectFiltroMeio.innerHTML = '<option value="">Todos</option>' +
+            meiosPagamentoCache.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+        selectFiltroMeio.value = atual;
+    }
 }
 
 async function carregarTags() {
@@ -132,6 +156,14 @@ async function carregarTags() {
             </label>
         `).join('');
 
+    const selectFiltroTag = document.getElementById('buscaTag');
+    if (selectFiltroTag) {
+        const atual = selectFiltroTag.value;
+        selectFiltroTag.innerHTML = '<option value="">Todas</option>' +
+            tagsCache.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+        selectFiltroTag.value = atual;
+    }
+
     const tbody = document.getElementById('tbodyTags');
     tbody.innerHTML = tagsCache.map(t => `
         <tr>
@@ -147,8 +179,8 @@ async function criarTag(e) {
     const input = document.getElementById('novaTagNome');
     const resp = await fetch('/api/tags', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: input.value.trim() })
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nome: input.value.trim()})
     });
     if (resp.ok) {
         input.value = '';
@@ -160,7 +192,7 @@ async function criarTag(e) {
 }
 
 async function excluirTag(id) {
-    const resp = await fetch(`/api/tags/${id}`, { method: 'DELETE' });
+    const resp = await fetch(`/api/tags/${id}`, {method: 'DELETE'});
     if (resp.ok) {
         mostrarToast('Tag removida.');
         await carregarTags();
@@ -169,7 +201,7 @@ async function excluirTag(id) {
     }
 }
 
-// 3. RESUMO MENSAL, ORDENAÇÃO E TRANSAÇÕES
+// 3. RESUMO MENSAL, FILTROS, ORDENAÇÃO E TRANSAÇÕES
 async function carregarResumoETransacoes() {
     const mes = document.getElementById('filtroMes').value;
     if (!mes) return;
@@ -188,7 +220,7 @@ async function carregarResumoETransacoes() {
 
     if (respTransacoes.ok) {
         transacoesCache = await respTransacoes.json();
-        aplicarFiltroTipo();
+        aplicarFiltros();
     }
 }
 
@@ -197,8 +229,43 @@ async function listarTodasTransacoes() {
     const resp = await fetch('/api/transacoes');
     if (resp.ok) {
         transacoesCache = await resp.json();
-        aplicarFiltroTipo();
+        aplicarFiltros();
     }
+}
+
+async function aoMudarFiltroMesCompetencia() {
+    const mesComp = document.getElementById('buscaMesCompetencia')?.value || '';
+    const filtroMesTopo = document.getElementById('filtroMes')?.value || '';
+
+    if (mesComp && filtroMesTopo && filtroMesTopo !== mesComp) {
+        document.getElementById('filtroMes').value = '';
+        const resp = await fetch('/api/transacoes');
+        if (resp.ok) {
+            transacoesCache = await resp.json();
+        }
+    }
+    aplicarFiltros();
+}
+
+async function voltarMesAtual() {
+    const mesAtualIso = new Date().toISOString().slice(0, 7);
+    document.getElementById('filtroMes').value = mesAtualIso;
+    document.getElementById('buscaMesCompetencia').value = '';
+    await carregarResumoETransacoes();
+}
+
+function limparFiltros() {
+    document.getElementById('buscaDescricao').value = '';
+    document.getElementById('buscaData').value = '';
+    document.getElementById('buscaMesCompetencia').value = '';
+    document.getElementById('buscaValor').value = '';
+    document.getElementById('filtroTipo').value = '';
+    document.getElementById('buscaCategoria').value = '';
+    document.getElementById('buscaTag').value = '';
+    document.getElementById('buscaMeioPagamento').value = '';
+    document.getElementById('buscaBandeira').value = '';
+    document.getElementById('buscaParcelamento').value = '';
+    aplicarFiltros();
 }
 
 function ordenarTransacoes(coluna) {
@@ -208,7 +275,7 @@ function ordenarTransacoes(coluna) {
         ordenacaoAtual.coluna = coluna;
         ordenacaoAtual.direcao = 'asc';
     }
-    aplicarFiltroTipo();
+    aplicarFiltros();
 }
 
 function obterValorOrdenacao(t, coluna) {
@@ -250,13 +317,80 @@ function atualizarIconesOrdenacao() {
     });
 }
 
-function aplicarFiltroTipo() {
-    const filtroTipo = document.getElementById('filtroTipo').value;
-    const lista = filtroTipo
-        ? transacoesCache.filter(t => t.tipo === filtroTipo)
-        : [...transacoesCache];
+function atualizarResumoFiltro(lista) {
+    const el = document.getElementById('resumoFiltroInfo');
+    if (!el) return;
 
-    const { coluna, direcao } = ordenacaoAtual;
+    const totalEntradas = lista
+        .filter(t => t.tipo === 'ENTRADA')
+        .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+    const totalSaidas = lista
+        .filter(t => t.tipo === 'SAIDA')
+        .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+
+    const partes = [`${lista.length} lançamento(s)`];
+    if (totalEntradas > 0) partes.push(`Entradas: ${formatarMoeda(totalEntradas)}`);
+    if (totalSaidas > 0) partes.push(`Saídas: ${formatarMoeda(totalSaidas)}`);
+
+    el.textContent = partes.join(' • ');
+}
+
+function aplicarFiltros() {
+    const termoDesc = normalizarTexto(document.getElementById('buscaDescricao')?.value);
+    const dataFiltro = document.getElementById('buscaData')?.value || '';
+    const mesCompetencia = document.getElementById('buscaMesCompetencia')?.value || '';
+    const valorRaw = (document.getElementById('buscaValor')?.value || '').trim();
+    const filtroTipo = document.getElementById('filtroTipo')?.value || '';
+    const categoriaId = document.getElementById('buscaCategoria')?.value || '';
+    const tagId = document.getElementById('buscaTag')?.value || '';
+    const meioId = document.getElementById('buscaMeioPagamento')?.value || '';
+    const bandeira = document.getElementById('buscaBandeira')?.value || '';
+    const parcelamento = document.getElementById('buscaParcelamento')?.value || '';
+
+    const lista = transacoesCache.filter(t => {
+        if (termoDesc && !normalizarTexto(t.descricao).includes(termoDesc)) {
+            return false;
+        }
+        if (dataFiltro && t.dataTransacao !== dataFiltro) {
+            return false;
+        }
+        if (mesCompetencia && (t.mesReferencia || '') !== mesCompetencia) {
+            return false;
+        }
+        if (valorRaw !== '') {
+            const valorNum = Number(valorRaw);
+            const tValor = Number(t.valor || 0);
+            const bateExato = !Number.isNaN(valorNum) && Math.abs(tValor - valorNum) < 0.01;
+            const bateTexto = tValor.toFixed(2).includes(valorRaw.replace(',', '.'));
+            if (!bateExato && !bateTexto) {
+                return false;
+            }
+        }
+        if (filtroTipo && t.tipo !== filtroTipo) {
+            return false;
+        }
+        if (categoriaId && (!t.categoria || String(t.categoria.id) !== categoriaId)) {
+            return false;
+        }
+        if (tagId && !(t.tags || []).some(tag => String(tag.id) === tagId)) {
+            return false;
+        }
+        if (meioId && (!t.meioPagamento || String(t.meioPagamento.id) !== meioId)) {
+            return false;
+        }
+        if (bandeira && (t.bandeira || '') !== bandeira) {
+            return false;
+        }
+        if (parcelamento === 'PARCELADO' && !(t.totalParcelas && t.totalParcelas > 1)) {
+            return false;
+        }
+        if (parcelamento === 'AVISTA' && (t.totalParcelas && t.totalParcelas > 1)) {
+            return false;
+        }
+        return true;
+    });
+
+    const {coluna, direcao} = ordenacaoAtual;
     const fator = direcao === 'asc' ? 1 : -1;
 
     lista.sort((a, b) => {
@@ -269,6 +403,7 @@ function aplicarFiltroTipo() {
         return String(valA).localeCompare(String(valB), 'pt-BR') * fator;
     });
 
+    atualizarResumoFiltro(lista);
     atualizarIconesOrdenacao();
     renderizarTabelaTransacoes(lista);
 }
@@ -338,7 +473,7 @@ async function salvarTransacao(e) {
 
     const resp = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
     });
 
@@ -380,7 +515,7 @@ function prepararEdicaoTransacao(id) {
     document.getElementById('formTitulo').textContent = `Editando Transação #${t.id}`;
     document.getElementById('btnSalvarTransacao').textContent = 'Salvar Alterações';
     document.getElementById('btnCancelarEdicao').classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 function limparFormularioTransacao() {
@@ -399,7 +534,7 @@ function limparFormularioTransacao() {
 
 async function excluirTransacao(id) {
     if (!confirm('Deseja realmente excluir esta transação?')) return;
-    const resp = await fetch(`/api/transacoes/${id}`, { method: 'DELETE' });
+    const resp = await fetch(`/api/transacoes/${id}`, {method: 'DELETE'});
     if (resp.ok) {
         mostrarToast('Transação excluída.');
         await carregarResumoETransacoes();
@@ -427,8 +562,8 @@ async function criarCategoria(e) {
     const tipo = document.getElementById('novaCatTipo').value;
     const resp = await fetch('/api/categorias', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, tipo })
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nome, tipo})
     });
     if (resp.ok) {
         document.getElementById('novaCatNome').value = '';
@@ -440,7 +575,7 @@ async function criarCategoria(e) {
 }
 
 async function excluirCategoria(id) {
-    const resp = await fetch(`/api/categorias/${id}`, { method: 'DELETE' });
+    const resp = await fetch(`/api/categorias/${id}`, {method: 'DELETE'});
     if (resp.ok) {
         mostrarToast('Categoria excluída.');
         await carregarCategorias();
@@ -465,8 +600,8 @@ async function criarMeioPagamento(e) {
     const nome = document.getElementById('novoMeioNome').value.trim();
     const resp = await fetch('/api/meios-pagamento', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome })
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nome})
     });
     if (resp.ok) {
         document.getElementById('novoMeioNome').value = '';
@@ -478,7 +613,7 @@ async function criarMeioPagamento(e) {
 }
 
 async function excluirMeioPagamento(id) {
-    const resp = await fetch(`/api/meios-pagamento/${id}`, { method: 'DELETE' });
+    const resp = await fetch(`/api/meios-pagamento/${id}`, {method: 'DELETE'});
     if (resp.ok) {
         mostrarToast('Meio de pagamento excluído.');
         await carregarMeiosPagamento();
@@ -511,7 +646,7 @@ async function carregarUsuariosAdmin() {
 }
 
 async function alterarPerfilUsuario(id, novoPerfil) {
-    const resp = await fetch(`/api/usuarios/${id}/perfil?perfil=${novoPerfil}`, { method: 'PATCH' });
+    const resp = await fetch(`/api/usuarios/${id}/perfil?perfil=${novoPerfil}`, {method: 'PATCH'});
     if (resp.ok) {
         mostrarToast(`Perfil atualizado para ${novoPerfil}!`);
         await carregarUsuariosAdmin();
