@@ -1,0 +1,9 @@
+com.financa.financapessoal
+com.financa.financapessoal.config
+com.financa.financapessoal.controller
+com.financa.financapessoal.dto
+com.financa.financapessoal.exception
+com.financa.financapessoal.model
+com.financa.financapessoal.repository
+com.financa.financapessoal.security
+com.financa.financapessoal.service
