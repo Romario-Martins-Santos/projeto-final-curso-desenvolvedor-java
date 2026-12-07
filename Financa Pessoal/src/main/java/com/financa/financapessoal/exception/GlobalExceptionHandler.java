@@ -2,6 +2,7 @@ package com.financa.financapessoal.exception;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -150,4 +152,46 @@ public class GlobalExceptionHandler {
         );
         return ResponseEntity.status(status).body(corpo);
     }
+
+    /**
+     * Trata tentativas de acesso a endpoints restritos a outro perfil (HTTP 403 Forbidden).
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErroResposta> tratarAcessoNegado(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+
+        HttpStatus status = HttpStatus.FORBIDDEN;
+        ErroResposta corpo = new ErroResposta(
+                LocalDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                "Você não tem permissão para executar esta operação.",
+                request.getRequestURI(),
+                List.of()
+        );
+        return ResponseEntity.status(status).body(corpo);
+    }
+
+    /**
+     * Trata conflitos de integridade referencial no banco, como tentar excluir
+     * uma categoria, meio de pagamento ou tag vinculada a transações (HTTP 409 Conflict).
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErroResposta> tratarIntegridadeDados(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
+
+        HttpStatus status = HttpStatus.CONFLICT;
+        ErroResposta corpo = new ErroResposta(
+                LocalDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                "Não é possível concluir a operação pois existem registros vinculados.",
+                request.getRequestURI(),
+                List.of()
+        );
+        return ResponseEntity.status(status).body(corpo);
+    }
+
 }
