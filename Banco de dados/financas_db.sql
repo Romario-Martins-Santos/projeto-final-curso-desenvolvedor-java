@@ -1,10 +1,10 @@
 CREATE DATABASE  IF NOT EXISTS `financas_db` /*!40100 DEFAULT CHARACTER SET latin1 COLLATE latin1_swedish_ci */;
 USE `financas_db`;
--- MySQL dump 10.13  Distrib 8.0.38, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.42, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: financas_db
 -- ------------------------------------------------------
--- Server version	5.5.5-10.4.32-MariaDB
+-- Server version	5.5.5-10.4.27-MariaDB
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -82,7 +82,7 @@ CREATE TABLE `tag` (
   PRIMARY KEY (`id`),
   KEY `fk_tag_usuario` (`fk_usuario_id`),
   CONSTRAINT `fk_tag_usuario` FOREIGN KEY (`fk_usuario_id`) REFERENCES `usuario` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -91,6 +91,7 @@ CREATE TABLE `tag` (
 
 LOCK TABLES `tag` WRITE;
 /*!40000 ALTER TABLE `tag` DISABLE KEYS */;
+INSERT INTO `tag` VALUES (1,'Fixo',1),(2,'Casa',1),(3,'Filhos',1),(4,'Mercado',1),(5,'Cartão',1),(6,'Lazer',1);
 /*!40000 ALTER TABLE `tag` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -121,7 +122,7 @@ CREATE TABLE `transacao` (
   CONSTRAINT `fk_transacao_categoria` FOREIGN KEY (`fk_categoria_id`) REFERENCES `categoria` (`id`),
   CONSTRAINT `fk_transacao_meio_pagamento` FOREIGN KEY (`fk_meio_pagamento_id`) REFERENCES `meio_pagamento` (`id`),
   CONSTRAINT `fk_transacao_usuario` FOREIGN KEY (`fk_usuario_id`) REFERENCES `usuario` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -130,6 +131,7 @@ CREATE TABLE `transacao` (
 
 LOCK TABLES `transacao` WRITE;
 /*!40000 ALTER TABLE `transacao` DISABLE KEYS */;
+INSERT INTO `transacao` VALUES (1,'2026-12-05','Salário Líquido Dev Java Sênior',14800.00,'ENTRADA','2026-12',NULL,NULL,NULL,1,1,1),(2,'2026-12-05','Aluguel Apartamento 3 Quartos',3450.00,'SAIDA','2026-12',NULL,NULL,NULL,10,6,1),(3,'2026-12-07','Taxa de Condomínio',680.00,'SAIDA','2026-12',NULL,NULL,NULL,10,6,1),(4,'2026-12-08','Mensalidade Escolar - Filho (12 anos)',1380.00,'SAIDA','2026-12',NULL,NULL,NULL,13,6,1),(5,'2026-12-08','Mensalidade Escolar - Filha (9 anos)',1250.00,'SAIDA','2026-12',NULL,NULL,NULL,13,6,1),(6,'2026-12-10','Natação (Filha) e Inglês (Filho)',340.00,'SAIDA','2026-12',NULL,NULL,NULL,13,1,1),(7,'2026-12-10','Conta Energia Elétrica',315.40,'SAIDA','2026-12',NULL,NULL,NULL,10,1,1),(8,'2026-12-10','Internet Fibra 600MB (Home Office)',149.90,'SAIDA','2026-12',NULL,NULL,NULL,10,1,1),(9,'2026-12-11','Supermercado Compra do Mês (Família 4)',1980.50,'SAIDA','2026-12','Visa',NULL,NULL,9,2,1),(10,'2026-12-12','Abastecimento Veículo',285.00,'SAIDA','2026-12',NULL,NULL,NULL,11,3,1),(11,'2026-12-14','Farmácia (Vitaminas e Remédios Crianças)',264.80,'SAIDA','2026-12',NULL,NULL,NULL,12,3,1),(12,'2026-12-15','Lista Material Escolar e Uniformes 2027',366.67,'SAIDA','2026-12','Elo',1,6,13,2,1),(13,'2026-12-16','Revisão e Troca de Óleo do Carro',425.00,'SAIDA','2026-12','Visa',2,4,11,2,1),(14,'2026-12-18','2ª Parcela 13º Salário',6400.00,'ENTRADA','2026-12',NULL,NULL,NULL,1,1,1),(15,'2026-12-20','Cinema e Lanche no Shopping com a Patroa e as Crianças',248.90,'SAIDA','2026-12','Visa',NULL,NULL,17,2,1),(16,'2026-12-26','Combustível Viagem Fim de Ano',260.00,'SAIDA','2026-12',NULL,NULL,NULL,17,1,1),(17,'2026-12-28','Streaming Família (Netflix / Disney+)',89.90,'SAIDA','2026-12','Elo',NULL,NULL,17,2,1);
 /*!40000 ALTER TABLE `transacao` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -156,6 +158,7 @@ CREATE TABLE `transacao_tag` (
 
 LOCK TABLES `transacao_tag` WRITE;
 /*!40000 ALTER TABLE `transacao_tag` DISABLE KEYS */;
+INSERT INTO `transacao_tag` VALUES (1,1),(2,1),(2,2),(3,1),(3,2),(4,1),(4,3),(5,1),(5,3),(6,1),(6,3),(7,1),(7,2),(8,1),(8,2),(10,1),(11,3),(12,3),(12,5),(13,5),(15,3),(15,6),(17,1),(17,6);
 /*!40000 ALTER TABLE `transacao_tag` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -173,7 +176,7 @@ CREATE TABLE `usuario` (
   `perfil` varchar(20) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -182,6 +185,7 @@ CREATE TABLE `usuario` (
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
+INSERT INTO `usuario` VALUES (1,'Romário Martins','romariom@gmail.com','ADMIN'),(2,'Romario Martins','eusouromario@gmail.com','CLIENTE');
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -194,4 +198,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-03 21:34:41
+-- Dump completed on 2026-12-06 22:17:16
