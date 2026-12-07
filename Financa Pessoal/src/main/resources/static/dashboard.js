@@ -5,6 +5,7 @@ let tagsCache = [];
 let transacoesCache = [];
 let transacoesFiltradasCache = [];
 let resumoCategoriasCache = [];
+let modoAnaliseModal = 'CATEGORIA';
 let ordenacaoAtual = {coluna: 'dataTransacao', direcao: 'desc'};
 let ordenacaoResumoCat = {coluna: 'total', direcao: 'desc'};
 let chartEntradasSaidasInstance = null;
@@ -457,31 +458,20 @@ function renderizarTabelaTransacoes(lista) {
     }).join('');
 }
 
-// 4. MODAL GRÁFICO: TOTAIS E ANÁLISE POR CATEGORIA
+// 4. MODAL GRÁFICO: TOTAIS E ANÁLISE POR CATEGORIA OU TAG
 function abrirModalCategorias() {
     const modal = document.getElementById('modalCategorias');
     if (!modal) return;
+
+    modoAnaliseModal = 'CATEGORIA';
 
     const subtitulo = document.getElementById('modalCategoriasSubtitulo');
     if (subtitulo) {
         subtitulo.textContent = `${transacoesFiltradasCache.length} lançamento(s) filtrado(s)`;
     }
 
-    const mapaConsolidado = new Map();
-    transacoesFiltradasCache.forEach(t => {
-        const nomeCat = t.categoria ? t.categoria.nome : 'Não Identificado';
-        const chave = `${nomeCat}__${t.tipo}`;
-        if (!mapaConsolidado.has(chave)) {
-            mapaConsolidado.set(chave, {
-                categoria: nomeCat,
-                tipo: t.tipo,
-                total: 0
-            });
-        }
-        mapaConsolidado.get(chave).total += Number(t.valor || 0);
-    });
-
-    resumoCategoriasCache = Array.from(mapaConsolidado.values());
+    atualizarInterfaceModoAnalise();
+    resumoCategoriasCache = calcularResumoConsolidado();
     ordenacaoResumoCat = {coluna: 'total', direcao: 'desc'};
 
     modal.classList.remove('hidden');
@@ -489,6 +479,89 @@ function abrirModalCategorias() {
 
     renderizarTabelaResumoCategorias();
     renderizarGraficosCategorias();
+}
+
+function alternarModoAnalise(modo) {
+    if (modoAnaliseModal === modo) return;
+    modoAnaliseModal = modo;
+
+    atualizarInterfaceModoAnalise();
+    resumoCategoriasCache = calcularResumoConsolidado();
+    ordenacaoResumoCat = {coluna: 'total', direcao: 'desc'};
+
+    renderizarTabelaResumoCategorias();
+    renderizarGraficosCategorias();
+}
+
+function atualizarInterfaceModoAnalise() {
+    const porTag = modoAnaliseModal === 'TAG';
+
+    document.getElementById('btnModoCategoria')?.classList.toggle('active', !porTag);
+    document.getElementById('btnModoTag')?.classList.toggle('active', porTag);
+
+    const tituloModal = document.getElementById('modalAnaliseTitulo');
+    if (tituloModal) {
+        tituloModal.textContent = porTag
+            ? '📊 Totais e Análise por Tag'
+            : '📊 Totais e Análise por Categoria';
+    }
+
+    const tituloRosca = document.getElementById('tituloGraficoRosca');
+    if (tituloRosca) {
+        tituloRosca.textContent = porTag
+            ? '🍩 Gastos por Tag (Saídas)'
+            : '🍩 Gastos por Categoria (Saídas)';
+    }
+
+    const thColuna = document.getElementById('thColunaAgrupamento');
+    if (thColuna) {
+        thColuna.textContent = porTag ? 'Tag' : 'Categoria';
+    }
+
+    const notaTags = document.getElementById('notaMultiplasTags');
+    if (notaTags) {
+        notaTags.classList.toggle('hidden', !porTag);
+    }
+}
+
+function calcularResumoConsolidado() {
+    const mapaConsolidado = new Map();
+
+    transacoesFiltradasCache.forEach(t => {
+        const valor = Number(t.valor || 0);
+
+        if (modoAnaliseModal === 'TAG') {
+            const listaTags = (t.tags && t.tags.length > 0)
+                ? t.tags
+                : [{nome: 'Sem Tag'}];
+
+            listaTags.forEach(tag => {
+                const nomeTag = tag.nome || 'Sem Tag';
+                const chave = `${nomeTag}__${t.tipo}`;
+                if (!mapaConsolidado.has(chave)) {
+                    mapaConsolidado.set(chave, {
+                        nome: nomeTag,
+                        tipo: t.tipo,
+                        total: 0
+                    });
+                }
+                mapaConsolidado.get(chave).total += valor;
+            });
+        } else {
+            const nomeCat = t.categoria ? t.categoria.nome : 'Não Identificado';
+            const chave = `${nomeCat}__${t.tipo}`;
+            if (!mapaConsolidado.has(chave)) {
+                mapaConsolidado.set(chave, {
+                    nome: nomeCat,
+                    tipo: t.tipo,
+                    total: 0
+                });
+            }
+            mapaConsolidado.get(chave).total += valor;
+        }
+    });
+
+    return Array.from(mapaConsolidado.values());
 }
 
 function fecharModalCategorias() {
@@ -541,9 +614,17 @@ function renderizarTabelaResumoCategorias() {
         const isEntrada = item.tipo === 'ENTRADA';
         const pillClass = isEntrada ? 'entrada' : 'saida';
         const tipoLabel = isEntrada ? 'Entrada' : 'Saída';
+
+        let nomeHtml = item.nome;
+        if (modoAnaliseModal === 'TAG') {
+            nomeHtml = item.nome === 'Sem Tag'
+                ? '<span style="color:var(--muted); font-style:italic;">Sem Tag</span>'
+                : `<span class="pill-tag" style="font-size:0.82rem;">${item.nome}</span>`;
+        }
+
         return `
             <tr>
-                <td style="font-weight:600;">${item.categoria}</td>
+                <td style="font-weight:600;">${nomeHtml}</td>
                 <td><span class="tipo-pill ${pillClass}">${tipoLabel}</span></td>
                 <td class="text-right nowrap" style="font-weight:700;">${formatarMoeda(item.total)}</td>
             </tr>
@@ -621,15 +702,15 @@ function renderizarGraficosCategorias() {
         });
     }
 
-    // 2. Gráfico de Rosca: Gastos por Categoria (Saídas)
-    const saidasPorCategoria = resumoCategoriasCache
+    // 2. Gráfico de Rosca: Gastos por Categoria ou Tag (Saídas)
+    const saidasAgrupadas = resumoCategoriasCache
         .filter(item => item.tipo === 'SAIDA' && item.total > 0)
         .sort((a, b) => b.total - a.total);
 
     const ctxRosca = document.getElementById('chartGastosCategoria');
     const msgSemSaidas = document.getElementById('msgSemSaidasChart');
 
-    if (saidasPorCategoria.length === 0) {
+    if (saidasAgrupadas.length === 0) {
         if (ctxRosca) ctxRosca.classList.add('hidden');
         if (msgSemSaidas) msgSemSaidas.classList.remove('hidden');
         return;
@@ -637,6 +718,8 @@ function renderizarGraficosCategorias() {
 
     if (ctxRosca) ctxRosca.classList.remove('hidden');
     if (msgSemSaidas) msgSemSaidas.classList.add('hidden');
+
+    const somaFatias = saidasAgrupadas.reduce((acc, s) => acc + s.total, 0);
 
     const paletaCores = [
         '#fb7185', '#38bdf8', '#c084fc', '#fbbf24', '#2dd4bf',
@@ -647,10 +730,10 @@ function renderizarGraficosCategorias() {
     chartGastosCategoriaInstance = new Chart(ctxRosca, {
         type: 'doughnut',
         data: {
-            labels: saidasPorCategoria.map(s => s.categoria),
+            labels: saidasAgrupadas.map(s => s.nome),
             datasets: [{
-                data: saidasPorCategoria.map(s => s.total),
-                backgroundColor: saidasPorCategoria.map((_, idx) => paletaCores[idx % paletaCores.length]),
+                data: saidasAgrupadas.map(s => s.total),
+                backgroundColor: saidasAgrupadas.map((_, idx) => paletaCores[idx % paletaCores.length]),
                 borderColor: '#0f172a',
                 borderWidth: 2
             }]
@@ -678,7 +761,7 @@ function renderizarGraficosCategorias() {
                     callbacks: {
                         label: (ctx) => {
                             const valor = Number(ctx.raw || 0);
-                            const perc = totalSaidas > 0 ? ((valor / totalSaidas) * 100).toFixed(1) : '0.0';
+                            const perc = somaFatias > 0 ? ((valor / somaFatias) * 100).toFixed(1) : '0.0';
                             return ` ${ctx.label}: ${formatarMoeda(valor)} (${perc}%)`;
                         }
                     }
