@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             fecharModalCategorias();
+            fecharModalImportacao();
         }
     });
 
@@ -69,6 +70,15 @@ function normalizarTexto(texto) {
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .trim();
+}
+
+function escapeHtml(texto) {
+    return String(texto || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function sincronizarMesReferencia() {
@@ -216,7 +226,13 @@ async function excluirTag(id) {
 // 3. RESUMO MENSAL, FILTROS, ORDENAÇÃO E TRANSAÇÕES
 async function carregarResumoETransacoes() {
     const mes = document.getElementById('filtroMes').value;
-    if (!mes) return;
+    if (!mes) {
+        await listarTodasTransacoes();
+        return;
+    }
+
+    const tituloResumo = document.querySelector('.summary-header h2');
+    if (tituloResumo) tituloResumo.textContent = 'Resumo Mensal';
 
     const [respResumo, respTransacoes] = await Promise.all([
         fetch(`/api/transacoes/resumo?mesReferencia=${mes}`),
@@ -238,9 +254,27 @@ async function carregarResumoETransacoes() {
 
 async function listarTodasTransacoes() {
     document.getElementById('filtroMes').value = '';
+    const campoMesTabela = document.getElementById('buscaMesCompetencia');
+    if (campoMesTabela) campoMesTabela.value = '';
+
+    const tituloResumo = document.querySelector('.summary-header h2');
+    if (tituloResumo) tituloResumo.textContent = 'Resumo Geral (Todas)';
+
     const resp = await fetch('/api/transacoes');
     if (resp.ok) {
         transacoesCache = await resp.json();
+
+        const totalEntradas = transacoesCache
+            .filter(t => t.tipo === 'ENTRADA')
+            .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+        const totalSaidas = transacoesCache
+            .filter(t => t.tipo === 'SAIDA')
+            .reduce((acc, t) => acc + Number(t.valor || 0), 0);
+
+        document.getElementById('cardEntradas').textContent = formatarMoeda(totalEntradas);
+        document.getElementById('cardSaidas').textContent = formatarMoeda(totalSaidas);
+        document.getElementById('cardSaldo').textContent = formatarMoeda(totalEntradas - totalSaidas);
+
         aplicarFiltros();
     }
 }
@@ -981,5 +1015,157 @@ async function alterarPerfilUsuario(id, novoPerfil) {
         }
     } else {
         mostrarToast(await extrairErro(resp), 'erro');
+    }
+}
+
+// 6. INTEGRAÇÃO COM PLANILHAS EXCEL (.XLSX)
+function abrirModalImportacao() {
+    const modal = document.getElementById('modalImportacao');
+    if (!modal) return;
+
+    const input = document.getElementById('inputPlanilhaExcel');
+    if (input) input.value = '';
+
+    const resultado = document.getElementById('resultadoImportacao');
+    if (resultado) {
+        resultado.className = 'import-result hidden';
+        resultado.innerHTML = '';
+    }
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function fecharModalImportacao() {
+    const modal = document.getElementById('modalImportacao');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+async function baixarArquivoExcel(url, nomePadrao) {
+    try {
+        const resp = await fetch(url);
+        if (!resp.ok) {
+            mostrarToast(await extrairErro(resp), 'erro');
+            return;
+        }
+
+        const blob = await resp.blob();
+        const disposition = resp.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+        const nomeArquivo = match ? decodeURIComponent(match[1]) : nomePadrao;
+
+        const linkUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = linkUrl;
+        a.download = nomeArquivo;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(linkUrl);
+
+        mostrarToast(`Arquivo "${nomeArquivo}" baixado com sucesso!`);
+    } catch {
+        mostrarToast('Erro ao gerar o arquivo Excel.', 'erro');
+    }
+}
+
+async function baixarPlanilhaModelo() {
+    await baixarArquivoExcel('/api/transacoes/planilha/modelo', 'modelo_importacao_transacoes.xlsx');
+}
+
+async function exportarPlanilhaExcel() {
+    const params = new URLSearchParams();
+    const mes = document.getElementById('buscaMesCompetencia')?.value || document.getElementById('filtroMes')?.value || '';
+    const tipo = document.getElementById('filtroTipo')?.value || '';
+    const categoriaId = document.getElementById('buscaCategoria')?.value || '';
+    const tagId = document.getElementById('buscaTag')?.value || '';
+
+    if (mes) params.append('mesReferencia', mes);
+    if (tipo) params.append('tipo', tipo);
+    if (categoriaId) params.append('categoriaId', categoriaId);
+    if (tagId) params.append('tagId', tagId);
+
+    const queryString = params.toString();
+    const url = queryString
+        ? `/api/transacoes/planilha/exportar?${queryString}`
+        : '/api/transacoes/planilha/exportar';
+
+    await baixarArquivoExcel(url, 'movimentacoes.xlsx');
+}
+
+async function importarPlanilhaExcel() {
+    const input = document.getElementById('inputPlanilhaExcel');
+    const btn = document.getElementById('btnExecutarImportacao');
+    const resultadoEl = document.getElementById('resultadoImportacao');
+
+    if (!input || !input.files || input.files.length === 0) {
+        mostrarToast('Selecione um arquivo Excel (.xlsx) antes de importar.', 'erro');
+        return;
+    }
+
+    const arquivo = input.files[0];
+    if (!arquivo.name.toLowerCase().endsWith('.xlsx')) {
+        mostrarToast('Formato inválido. Selecione uma planilha .xlsx.', 'erro');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('arquivo', arquivo);
+
+    btn.disabled = true;
+    const textoOriginal = btn.textContent;
+    btn.textContent = 'Importando...';
+
+    try {
+        const resp = await fetch('/api/transacoes/planilha/importar', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!resp.ok) {
+            const msgErro = await extrairErro(resp);
+            resultadoEl.className = 'import-result erro';
+            resultadoEl.innerHTML = `<strong>Falha na importação:</strong> ${escapeHtml(msgErro)}`;
+            mostrarToast(msgErro, 'erro');
+            return;
+        }
+
+        const dados = await resp.json();
+        const temErros = dados.erros && dados.erros.length > 0;
+
+        if (dados.totalImportadas > 0 && !temErros) {
+            resultadoEl.className = 'import-result ok';
+        } else if (dados.totalImportadas > 0) {
+            resultadoEl.className = 'import-result parcial';
+        } else {
+            resultadoEl.className = 'import-result erro';
+        }
+
+        let html = `<strong>${escapeHtml(dados.mensagem)}</strong>`;
+        html += `<div style="margin-top:0.35rem; font-size:0.82rem; opacity:0.9;">Linhas processadas: ${dados.totalLinhasLidas} • Importadas: ${dados.totalImportadas}</div>`;
+
+        if (temErros) {
+            const itensErro = dados.erros.map(err => `<li>${escapeHtml(err)}</li>`).join('');
+            html += `<ul class="import-errors-list">${itensErro}</ul>`;
+        }
+
+        resultadoEl.innerHTML = html;
+
+        if (dados.totalImportadas > 0) {
+            mostrarToast(`${dados.totalImportadas} lançamento(s) importado(s)!`);
+            await carregarTags();
+            if (document.getElementById('filtroMes').value) {
+                await carregarResumoETransacoes();
+            } else {
+                await listarTodasTransacoes();
+            }
+        }
+    } catch {
+        mostrarToast('Erro de comunicação ao enviar a planilha.', 'erro');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = textoOriginal;
     }
 }

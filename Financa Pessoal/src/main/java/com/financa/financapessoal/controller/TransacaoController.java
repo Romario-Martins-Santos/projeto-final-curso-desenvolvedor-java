@@ -1,13 +1,18 @@
 package com.financa.financapessoal.controller;
 
+import com.financa.financapessoal.dto.ImportacaoPlanilhaResponseDTO;
 import com.financa.financapessoal.dto.TransacaoRequestDTO;
 import com.financa.financapessoal.dto.TransacaoResponseDTO;
 import com.financa.financapessoal.model.Tipo;
 import com.financa.financapessoal.security.UsuarioAutenticadoService;
+import com.financa.financapessoal.service.TransacaoPlanilhaService;
 import com.financa.financapessoal.service.TransacaoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,21 +23,28 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
  * Controlador REST responsável por expor os endpoints de consulta, registo,
- * atualização, exclusão e resumo financeiro da entidade {@link com.financa.financapessoal.model.Transacao},
- * garantindo o isolamento estrito dos dados por utilizador autenticado.
+ * atualização, exclusão, resumo financeiro e integração com planilhas Excel ({@code .xlsx})
+ * da entidade {@link com.financa.financapessoal.model.Transacao}, garantindo o isolamento
+ * estrito dos dados por utilizador autenticado.
  */
 @RestController
 @RequestMapping("/api/transacoes")
 @RequiredArgsConstructor
 public class TransacaoController {
 
+    private static final MediaType MEDIA_TYPE_XLSX =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     private final TransacaoService transacaoService;
+    private final TransacaoPlanilhaService transacaoPlanilhaService;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     /**
@@ -107,6 +119,82 @@ public class TransacaoController {
         );
 
         return ResponseEntity.ok(resumo);
+    }
+
+    /**
+     * Gera e disponibiliza para download uma planilha Excel ({@code .xlsx}) modelo
+     * contendo exemplos de preenchimento e os catálogos cadastrados do utilizador.
+     *
+     * @return Resposta HTTP 200 (OK) com o arquivo {@code .xlsx} em anexo.
+     */
+    @GetMapping("/planilha/modelo")
+    public ResponseEntity<byte[]> baixarPlanilhaModelo() {
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
+        byte[] arquivo = transacaoPlanilhaService.gerarPlanilhaModelo(usuarioId);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MEDIA_TYPE_XLSX);
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename("modelo_importacao_transacoes.xlsx", StandardCharsets.UTF_8)
+                        .build()
+        );
+
+        return new ResponseEntity<>(arquivo, headers, HttpStatus.OK);
+    }
+
+    /**
+     * Exporta as movimentações financeiras do utilizador autenticado para uma planilha
+     * Excel ({@code .xlsx}), aplicando os mesmos filtros opcionais da listagem.
+     *
+     * @param mesReferencia Filtro opcional pelo mês de competência ({@code AAAA-MM}).
+     * @param tipo          Filtro opcional pela natureza da movimentação.
+     * @param categoriaId   Filtro opcional pelo identificador da categoria.
+     * @param tagId         Filtro opcional pelo identificador da tag.
+     * @return Resposta HTTP 200 (OK) com o arquivo {@code .xlsx} gerado.
+     */
+    @GetMapping("/planilha/exportar")
+    public ResponseEntity<byte[]> exportarPlanilha(
+            @RequestParam(required = false) String mesReferencia,
+            @RequestParam(required = false) Tipo tipo,
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Long tagId) {
+
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
+        byte[] arquivo = transacaoPlanilhaService.exportarTransacoes(
+                usuarioId, mesReferencia, tipo, categoriaId, tagId
+        );
+
+        String sufixo = (mesReferencia != null && !mesReferencia.isBlank())
+                ? "_" + mesReferencia.trim().replaceAll("[^0-9\\-]", "")
+                : "";
+        String nomeArquivo = "movimentacoes" + sufixo + ".xlsx";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MEDIA_TYPE_XLSX);
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename(nomeArquivo, StandardCharsets.UTF_8)
+                        .build()
+        );
+
+        return new ResponseEntity<>(arquivo, headers, HttpStatus.OK);
+    }
+
+    /**
+     * Recebe uma planilha Excel ({@code .xlsx}) via upload e importa em lote
+     * os lançamentos financeiros válidos para a conta do utilizador autenticado.
+     *
+     * @param arquivo Arquivo Excel ({@code .xlsx}) enviado no formulário multipart.
+     * @return Resposta HTTP 200 (OK) com o resumo da importação e eventuais avisos por linha.
+     */
+    @PostMapping(value = "/planilha/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ImportacaoPlanilhaResponseDTO> importarPlanilha(
+            @RequestParam("arquivo") MultipartFile arquivo) {
+
+        Long usuarioId = usuarioAutenticadoService.obterUsuarioAtual().getId();
+        ImportacaoPlanilhaResponseDTO resultado = transacaoPlanilhaService.importarPlanilha(arquivo, usuarioId);
+        return ResponseEntity.ok(resultado);
     }
 
     /**

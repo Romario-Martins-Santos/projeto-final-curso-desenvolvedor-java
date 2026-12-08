@@ -166,6 +166,14 @@
                     <span id="resumoFiltroInfo" class="filter-summary-badge"></span>
                 </div>
                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="btn-excel btn-sm" onclick="abrirModalImportacao()"
+                            title="Baixar planilha modelo e importar vários lançamentos de uma vez">
+                        📥 Importar Excel
+                    </button>
+                    <button type="button" class="btn-excel btn-sm" onclick="exportarPlanilhaExcel()"
+                            title="Exportar movimentações para arquivo Excel (.xlsx)">
+                        📤 Exportar Excel
+                    </button>
                     <button type="button" class="btn-chart btn-sm" onclick="abrirModalCategorias()">
                         📊 Totais e Análises
                     </button>
@@ -438,6 +446,57 @@
                     <tbody id="tbodyResumoCategorias"></tbody>
                 </table>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: IMPORTAR PLANILHA EXCEL (.XLSX) -->
+<div id="modalImportacao" class="modal-overlay hidden" onclick="fecharModalImportacao()">
+    <div class="modal-content modal-import-content" onclick="event.stopPropagation()">
+        <div class="modal-header modal-header-excel">
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+                <h2 style="margin:0; font-size:1.15rem;">📥 Importar Lançamentos via Excel (.xlsx)</h2>
+            </div>
+            <button type="button" class="modal-close" onclick="fecharModalImportacao()" aria-label="Fechar">&times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="import-step-card">
+                <div class="import-step-header">
+                    <span class="step-badge">1</span>
+                    <strong>Baixe a Planilha Modelo (opcional, recomendado)</strong>
+                </div>
+                <p style="margin:0.45rem 0 0.85rem; font-size:0.86rem; color:var(--muted); line-height:1.45;">
+                    O arquivo modelo já vem com as colunas obrigatórias, exemplos preenchidos e uma segunda aba
+                    (<em>"Catálogos Disponíveis"</em>) listando suas categorias, meios de pagamento e tags cadastradas.
+                </p>
+                <button type="button" class="btn-excel btn-sm" onclick="baixarPlanilhaModelo()">
+                    📄 Baixar Planilha Modelo (.xlsx)
+                </button>
+            </div>
+
+            <div class="import-step-card" style="margin-top:1rem;">
+                <div class="import-step-header">
+                    <span class="step-badge">2</span>
+                    <strong>Selecione o arquivo preenchido para importar</strong>
+                </div>
+                <p style="margin:0.45rem 0 0.85rem; font-size:0.83rem; color:var(--muted); line-height:1.45;">
+                    Colunas esperadas: <code>Data *</code>, <code>Tipo *</code> (ENTRADA ou SAIDA),
+                    <code>Mês Competência *</code>, <code>Valor *</code>, <code>Categoria *</code>,
+                    <code>Meio de Pagamento *</code>, <code>Descrição</code>, <code>Bandeira</code>,
+                    <code>Parcela Atual</code>, <code>Total Parcelas</code> e <code>Tags</code> (separadas por vírgula).
+                </p>
+
+                <div class="file-upload-row">
+                    <input type="file" id="inputPlanilhaExcel" accept=".xlsx" class="file-input-excel">
+                    <button type="button" id="btnExecutarImportacao" class="primary" onclick="importarPlanilhaExcel()">
+                        📥 Importar Lançamentos
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultadoImportacao" class="import-result hidden"></div>
         </div>
     </div>
 </div>
