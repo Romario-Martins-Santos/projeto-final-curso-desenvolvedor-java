@@ -19,3 +19,33 @@ Estado (UF): CE - Ceará
 Senha: eosalario10
 
 Confirmar Senha: eosalario10
+
+==================================================
+1. TESTE AGORA — ARMANDO VOLTA
+Planilha: lancamentos_armando_volta.xlsx
+==================================================
+Nome: Armando Volta
+E-mail: armando.volta@escolinha.com.br
+Senha: 123456
+CPF: 739.284.615-91
+Telefone: (21) 99765-4321
+Data de Nascimento: 22/08/1968
+CEP: 22410-003
+Endereço: Rua Visconde de Pirajá, 330 - Apto 402
+Cidade: Rio de Janeiro
+Estado: RJ
+
+==================================================
+2. APRESENTAÇÃO (19H) — ROLANDO LERO
+Planilha: lancamentos_rolando_lero.xlsx
+==================================================
+Nome: Rolando Lero
+E-mail: rolando.lero@escolinha.com.br
+Senha: 123456
+CPF: 458.712.930-50
+Telefone: (21) 99876-5432
+Data de Nascimento: 15/05/1975
+CEP: 22041-001
+Endereço: Avenida Atlântica, 171 - Sala 10
+Cidade: Rio de Janeiro
+Estado: RJ
