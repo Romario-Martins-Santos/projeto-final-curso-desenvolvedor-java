@@ -1,0 +1,21 @@
+Nome Completo: Prof. Raimundo Nonato
+
+E-mail: salario.oh@escolinha.com.br
+
+CPF: 010.010.010-10 (referência ao "Nota 10!")
+
+Data de Nascimento: 12/04/1931 (data de nascimento do Chico Anysio — passa na validação @Past)
+
+Telefone / WhatsApp: (21) 91010-1010
+
+CEP: 61940-000 (CEP real de Maranguape/CE, terra natal do Chico Anysio)
+
+Endereço: Rua E o Salário Ó, 0 - Bairro Conta Zerada
+
+Cidade: Maranguape
+
+Estado (UF): CE - Ceará
+
+Senha: eosalario10
+
+Confirmar Senha: eosalario10
