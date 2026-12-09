@@ -18,6 +18,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,9 +31,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Configuração central do Spring Security com suporte a autenticação via OAuth2 (Google),
- * validação prévia via Cloudflare Turnstile, controlo de acesso por perfis (CLIENTE e ADMIN)
- * e modo opcional de bypass para testes locais.
+ * Configuração central do Spring Security com suporte a autenticação convencional (e-mail e senha),
+ * OAuth2 (Google), validação prévia via Cloudflare Turnstile e controle de acesso por perfis (CLIENTE e ADMIN).
  */
 @Configuration
 @EnableWebSecurity
@@ -36,13 +40,20 @@ import java.util.List;
 public class SecurityConfig {
 
     private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomUserDetailsService customUserDetailsService;
     private final UsuarioRepository usuarioRepository;
+    private final ClientRegistrationRepository clientRegistrationRepository;
 
     @Value("${app.auth.bypass:false}")
     private boolean authBypass;
 
     @Value("${app.auth.bypass-email:}")
     private String bypassEmail;
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -68,7 +79,10 @@ public class SecurityConfig {
             protected void doFilterInternal(HttpServletRequest request,
                                             HttpServletResponse response,
                                             FilterChain filterChain) throws ServletException, IOException {
-                if (!authBypass && request.getRequestURI().startsWith("/oauth2/authorization/")) {
+                boolean isOAuthLogin = request.getRequestURI().startsWith("/oauth2/authorization/");
+                boolean isFormLogin = "POST".equalsIgnoreCase(request.getMethod()) && "/login".equals(request.getRequestURI());
+
+                if (!authBypass && (isOAuthLogin || isFormLogin)) {
                     HttpSession session = request.getSession(false);
                     boolean verificado = session != null && Boolean.TRUE.equals(
                             session.getAttribute(TurnstileController.SESSAO_TURNSTILE_VERIFICADO));
@@ -83,12 +97,13 @@ public class SecurityConfig {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .userDetailsService(customUserDetailsService)
                 .addFilterBefore(devBypassFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(turnstileFilter, UsernamePasswordAuthenticationFilter.class)
 
                 .authorizeHttpRequests(auth -> auth
-                        // Página inicial, validação pública do Turnstile e rotas de callback OAuth2
-                        .requestMatchers("/", "/index.html", "/api/public/turnstile/**", "/login/**", "/oauth2/**", "/error").permitAll()
+                        // Página inicial, cadastro público, validação Turnstile e rotas de login
+                        .requestMatchers("/", "/index.html", "/cadastro.html", "/api/public/turnstile/**", "/api/public/auth/**", "/login/**", "/oauth2/**", "/error").permitAll()
 
                         // Qualquer utilizador autenticado pode consultar o seu próprio perfil
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
@@ -105,8 +120,19 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
+                .formLogin(form -> form
+                        .loginPage("/index.html")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("senha")
+                        .defaultSuccessUrl("/dashboard.html", true)
+                        .failureUrl("/index.html?erro=credenciais")
+                )
+
                 .oauth2Login(oauth2 -> oauth2
                         .loginPage("/index.html")
+                        .authorizationEndpoint(authorization -> authorization
+                                .authorizationRequestResolver(authorizationRequestResolver()))
                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                         .defaultSuccessUrl("/dashboard.html", true)
                 )
@@ -119,5 +145,13 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    private OAuth2AuthorizationRequestResolver authorizationRequestResolver() {
+        DefaultOAuth2AuthorizationRequestResolver resolver =
+                new DefaultOAuth2AuthorizationRequestResolver(clientRegistrationRepository, "/oauth2/authorization");
+        resolver.setAuthorizationRequestCustomizer(
+                customizer -> customizer.additionalParameters(params -> params.put("prompt", "select_account")));
+        return resolver;
     }
 }

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pessoais — Criar Conta</title>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 2rem 2.25rem;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            margin: 0 0 0.35rem;
+            font-size: 1.55rem;
+            color: #38bdf8;
+            text-align: center;
+        }
+
+        .subtitulo {
+            margin: 0 0 1.35rem;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .linha-dupla {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+
+        @media (max-width: 540px) {
+            .linha-dupla {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+
+        .campo {
+            margin-bottom: 0.9rem;
+        }
+
+        .campo label {
+            display: block;
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+
+        .opcional {
+            color: #94a3b8;
+            font-weight: 400;
+            font-size: 0.78rem;
+        }
+
+        .campo input,
+        .campo select {
+            width: 100%;
+            padding: 0.7rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+            color-scheme: dark;
+        }
+
+        .campo input:focus,
+        .campo select:focus {
+            border-color: #38bdf8;
+        }
+
+        .dica-cep {
+            font-size: 0.76rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+            min-height: 1rem;
+        }
+
+        .turnstile-box {
+            display: flex;
+            justify-content: center;
+            margin: 1.1rem 0;
+            min-height: 65px;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.82rem 1rem;
+            border-radius: 10px;
+            font-size: 0.96rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: #0284c7;
+            color: #ffffff;
+            border: 1px solid #0369a1;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        button:not(:disabled):hover {
+            background: #0369a1;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            background: rgba(255, 255, 255, 0.08);
+            color: #64748b;
+            border-color: #334155;
+            cursor: not-allowed;
+        }
+
+        .voltar-link {
+            margin-top: 1.3rem;
+            padding-top: 1rem;
+            border-top: 1px solid #334155;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .voltar-link a {
+            color: #38bdf8;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .voltar-link a:hover {
+            text-decoration: underline;
+        }
+
+        .status {
+            margin-top: 0.95rem;
+            font-size: 0.87rem;
+            min-height: 1.2rem;
+            text-align: center;
+        }
+
+        .erro {
+            color: #f87171;
+        }
+
+        .ok {
+            color: #4ade80;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Criar Nova Conta</h1>
+    <p class="subtitulo">Preencha seus dados abaixo para cadastrar seu usuário e senha.</p>
+
+    <form id="formCadastro" onsubmit="enviarCadastro(event)">
+        <div class="campo">
+            <label for="nome">Nome Completo</label>
+            <input type="text" id="nome" placeholder="Ex: Maria Oliveira" minlength="2" maxlength="100" required>
+        </div>
+
+        <div class="campo">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" placeholder="seuemail@exemplo.com" maxlength="150" required>
+        </div>
+
+        <div class="linha-dupla">
+            <div class="campo">
+                <label for="cpf">CPF</label>
+                <input type="text" id="cpf" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" required>
+            </div>
+
+            <div class="campo">
+                <label for="dataNascimento">Data de Nascimento</label>
+                <input type="date" id="dataNascimento" required>
+            </div>
+        </div>
+
+        <div class="linha-dupla">
+            <div class="campo">
+                <label for="telefone">Telefone / WhatsApp</label>
+                <input type="text" id="telefone" placeholder="(00) 00000-0000" maxlength="15" inputmode="tel" required>
+            </div>
+
+            <div class="campo">
+                <label for="cep">CEP <span class="opcional">(opcional)</span></label>
+                <input type="text" id="cep" placeholder="00000-000" maxlength="9" inputmode="numeric">
+                <div id="statusCep" class="dica-cep"></div>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="endereco">Endereço <span class="opcional">(rua, número opcional e bairro)</span></label>
+            <input type="text" id="endereco" placeholder="Ex: Rua das Flores, 120 - Centro" maxlength="200" required>
+        </div>
+
+        <div class="linha-dupla">
+            <div class="campo">
+                <label for="cidade">Cidade</label>
+                <input type="text" id="cidade" placeholder="Ex: Brasília" maxlength="100" required>
+            </div>
+
+            <div class="campo">
+                <label for="estado">Estado (UF)</label>
+                <select id="estado" required>
+                    <option value="">Selecione...</option>
+                    <option value="AC">AC - Acre</option>
+                    <option value="AL">AL - Alagoas</option>
+                    <option value="AP">AP - Amapá</option>
+                    <option value="AM">AM - Amazonas</option>
+                    <option value="BA">BA - Bahia</option>
+                    <option value="CE">CE - Ceará</option>
+                    <option value="DF">DF - Distrito Federal</option>
+                    <option value="ES">ES - Espírito Santo</option>
+                    <option value="GO">GO - Goiás</option>
+                    <option value="MA">MA - Maranhão</option>
+                    <option value="MT">MT - Mato Grosso</option>
+                    <option value="MS">MS - Mato Grosso do Sul</option>
+                    <option value="MG">MG - Minas Gerais</option>
+                    <option value="PA">PA - Pará</option>
+                    <option value="PB">PB - Paraíba</option>
+                    <option value="PR">PR - Paraná</option>
+                    <option value="PE">PE - Pernambuco</option>
+                    <option value="PI">PI - Piauí</option>
+                    <option value="RJ">RJ - Rio de Janeiro</option>
+                    <option value="RN">RN - Rio Grande do Norte</option>
+                    <option value="RS">RS - Rio Grande do Sul</option>
+                    <option value="RO">RO - Rondônia</option>
+                    <option value="RR">RR - Roraima</option>
+                    <option value="SC">SC - Santa Catarina</option>
+                    <option value="SP">SP - São Paulo</option>
+                    <option value="SE">SE - Sergipe</option>
+                    <option value="TO">TO - Tocantins</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="linha-dupla">
+            <div class="campo">
+                <label for="senha">Senha <span class="opcional">(mín. 6 caracteres)</span></label>
+                <input type="password" id="senha" placeholder="Crie uma senha" minlength="6" maxlength="60" required>
+            </div>
+
+            <div class="campo">
+                <label for="confirmaSenha">Confirmar Senha</label>
+                <input type="password" id="confirmaSenha" placeholder="Repita a senha" minlength="6" maxlength="60"
+                       required>
+            </div>
+        </div>
+
+        <div class="turnstile-box">
+            <div class="cf-turnstile"
+                 data-sitekey="0x4AAAAAAGixJRw9kEa41w4f"
+                 data-theme="dark"
+                 data-callback="aoValidarTurnstile"
+                 data-expired-callback="aoExpirarTurnstile">
+            </div>
+        </div>
+
+        <button type="submit" id="btnCadastrar" disabled>Concluir Cadastro</button>
+    </form>
+
+    <div id="mensagem" class="status"></div>
+
+    <div class="voltar-link">
+        Já possui cadastro? <a href="/index.html">Voltar para o login</a>
+    </div>
+</div>
+
+<script>
+    let tokenTurnstile = null;
+    const btnCadastrar = document.getElementById('btnCadastrar');
+    const mensagem = document.getElementById('mensagem');
+
+    // Máscara de CPF: limita a 11 dígitos e formata como 000.000.000-00
+    document.getElementById('cpf').addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        e.target.value = v;
+    });
+
+    // Máscara de Telefone: (00) 00000-0000 ou (00) 0000-0000
+    document.getElementById('telefone').addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+        if (v.length > 10) {
+            v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+        } else if (v.length > 6) {
+            v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+        } else if (v.length > 2) {
+            v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+        } else if (v.length > 0) {
+            v = v.replace(/^(\d*)/, '($1');
+        }
+        e.target.value = v;
+    });
+
+    // Máscara de CEP + preenchimento automático via ViaCEP (opcional)
+    const inputCep = document.getElementById('cep');
+    const statusCep = document.getElementById('statusCep');
+
+    inputCep.addEventListener('input', async (e) => {
+        const digitos = e.target.value.replace(/\D/g, '').slice(0, 8);
+        e.target.value = digitos.length > 5 ? digitos.replace(/^(\d{5})(\d{0,3})/, '$1-$2') : digitos;
+
+        if (digitos.length === 8) {
+            statusCep.textContent = 'Buscando endereço...';
+            try {
+                const resp = await fetch(`https://viacep.com.br/ws/${digitos}/json/`);
+                const dados = await resp.json();
+                if (!dados.erro) {
+                    const partes = [dados.logradouro, dados.bairro].filter(Boolean);
+                    if (partes.length > 0) {
+                        document.getElementById('endereco').value = partes.join(', ');
+                    }
+                    if (dados.localidade) {
+                        document.getElementById('cidade').value = dados.localidade;
+                    }
+                    if (dados.uf) {
+                        document.getElementById('estado').value = dados.uf;
+                    }
+                    statusCep.textContent = 'Endereço preenchido.';
+                } else {
+                    statusCep.textContent = 'CEP não encontrado. Preencha manualmente.';
+                }
+            } catch (_) {
+                statusCep.textContent = 'Consulta indisponível. Preencha manualmente.';
+            }
+        } else {
+            statusCep.textContent = '';
+        }
+    });
+
+    function aoValidarTurnstile(token) {
+        tokenTurnstile = token;
+        btnCadastrar.disabled = false;
+        mensagem.className = 'status ok';
+        mensagem.textContent = 'Verificação concluída. Pode finalizar seu cadastro.';
+    }
+
+    function aoExpirarTurnstile() {
+        tokenTurnstile = null;
+        btnCadastrar.disabled = true;
+        mensagem.className = 'status erro';
+        mensagem.textContent = 'A verificação expirou. Marque a caixa novamente.';
+    }
+
+    async function enviarCadastro(event) {
+        event.preventDefault();
+        if (!tokenTurnstile) return;
+
+        const nome = document.getElementById('nome').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const cpf = document.getElementById('cpf').value.trim();
+        const dataNascimento = document.getElementById('dataNascimento').value;
+        const telefone = document.getElementById('telefone').value.trim();
+        const cep = document.getElementById('cep').value.trim();
+        const endereco = document.getElementById('endereco').value.trim();
+        const cidade = document.getElementById('cidade').value.trim();
+        const estado = document.getElementById('estado').value;
+        const senha = document.getElementById('senha').value;
+        const confirmaSenha = document.getElementById('confirmaSenha').value;
+
+        if (!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(cpf)) {
+            mensagem.className = 'status erro';
+            mensagem.textContent = 'Informe os 11 dígitos do CPF no formato 000.000.000-00.';
+            document.getElementById('cpf').focus();
+            return;
+        }
+
+        if (senha !== confirmaSenha) {
+            mensagem.className = 'status erro';
+            mensagem.textContent = 'As senhas digitadas não conferem.';
+            document.getElementById('confirmaSenha').focus();
+            return;
+        }
+
+        btnCadastrar.disabled = true;
+        mensagem.className = 'status';
+        mensagem.textContent = 'Cadastrando usuário...';
+
+        try {
+            const respTurnstile = await fetch('/api/public/turnstile/verificar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({token: tokenTurnstile})
+            });
+
+            if (!respTurnstile.ok) {
+                throw new Error('Falha na validação de segurança Cloudflare Turnstile.');
+            }
+
+            const respCadastro = await fetch('/api/public/auth/registrar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nome,
+                    email,
+                    cpf,
+                    telefone,
+                    dataNascimento,
+                    cep: cep || null,
+                    endereco,
+                    cidade,
+                    estado,
+                    senha
+                })
+            });
+
+            if (respCadastro.ok) {
+                window.location.href = '/index.html?cadastrado=1';
+            } else {
+                const erroDados = await respCadastro.json().catch(() => ({}));
+                throw new Error(erroDados.mensagem || erroDados.message || erroDados.erro || 'Não foi possível realizar o cadastro.');
+            }
+        } catch (e) {
+            mensagem.className = 'status erro';
+            mensagem.textContent = e.message;
+            tokenTurnstile = null;
+            if (window.turnstile) turnstile.reset();
+        }
+    }
+</script>
+</body>
+</html>

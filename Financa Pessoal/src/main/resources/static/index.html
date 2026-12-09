@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finanças Pessoais — Acesso Seguro</title>
+    <title>Finanças Pessoais — Login</title>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <style>
         * {
@@ -17,6 +17,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 1rem;
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #f8fafc;
         }
@@ -25,84 +26,161 @@
             background: #1e293b;
             border: 1px solid #334155;
             border-radius: 16px;
-            padding: 2.5rem;
+            padding: 2rem 2.25rem;
             width: 100%;
-            max-width: 420px;
-            text-align: center;
+            max-width: 430px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
         }
 
         h1 {
-            margin: 0 0 0.5rem;
+            margin: 0 0 0.35rem;
             font-size: 1.6rem;
             color: #38bdf8;
+            text-align: center;
         }
 
-        p {
-            margin: 0 0 1.75rem;
+        .subtitulo {
+            margin: 0 0 1.4rem;
             color: #94a3b8;
+            font-size: 0.9rem;
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .campo {
+            margin-bottom: 0.95rem;
+        }
+
+        .campo label {
+            display: block;
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+
+        .campo input {
+            width: 100%;
+            padding: 0.72rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #f8fafc;
             font-size: 0.95rem;
-            line-height: 1.5;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .campo input:focus {
+            border-color: #38bdf8;
         }
 
         .turnstile-box {
             display: flex;
             justify-content: center;
-            margin-bottom: 1.5rem;
+            margin: 1.15rem 0;
             min-height: 65px;
         }
 
         button {
             width: 100%;
-            padding: 0.82rem 1rem;
+            padding: 0.8rem 1rem;
             border-radius: 10px;
-            font-size: 0.98rem;
+            font-size: 0.96rem;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.75rem;
+            gap: 0.7rem;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-entrar {
+            background: #0284c7;
+            color: #ffffff;
+            border: 1px solid #0369a1;
+        }
+
+        .btn-entrar:not(:disabled):hover {
+            background: #0369a1;
+            transform: translateY(-1px);
+        }
+
+        .btn-google {
             background: #ffffff;
             color: #1f2937;
             border: 1px solid #e2e8f0;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-            transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn-google:not(:disabled):hover {
+            background: #f8fafc;
+            transform: translateY(-1px);
         }
 
         button:disabled {
-            background: rgba(255, 255, 255, 0.1);
-            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.08);
+            color: #64748b;
             border-color: #334155;
             box-shadow: none;
             cursor: not-allowed;
         }
 
-        button:not(:disabled):hover {
-            background: #f8fafc;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+        .divisor {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.8rem;
+            margin: 1rem 0;
         }
 
-        button:not(:disabled):active {
-            transform: translateY(0);
+        .divisor::before,
+        .divisor::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #334155;
+        }
+
+        .divisor span {
+            padding: 0 0.75rem;
         }
 
         .google-icon {
-            width: 20px;
-            height: 20px;
+            width: 19px;
+            height: 19px;
             flex-shrink: 0;
-            transition: opacity 0.2s ease;
         }
 
         button:disabled .google-icon {
-            opacity: 0.5;
+            opacity: 0.45;
+        }
+
+        .cadastro-link {
+            margin-top: 1.35rem;
+            padding-top: 1rem;
+            border-top: 1px solid #334155;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .cadastro-link a {
+            color: #38bdf8;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .cadastro-link a:hover {
+            text-decoration: underline;
         }
 
         .status {
-            margin-top: 1rem;
-            font-size: 0.88rem;
+            margin-top: 0.95rem;
+            font-size: 0.87rem;
             min-height: 1.2rem;
+            text-align: center;
         }
 
         .erro {
@@ -117,18 +195,33 @@
 <body>
 <div class="card">
     <h1>Finanças Pessoais</h1>
-    <p>Complete a verificação de segurança da Cloudflare para liberar o acesso com a sua conta Google.</p>
+    <p class="subtitulo">Acesse sua conta com e-mail e senha ou entre com o Google.</p>
 
-    <div class="turnstile-box">
-        <div class="cf-turnstile"
-             data-sitekey="0x4AAAAAAGixJRw9kEa41w4f"
-             data-theme="dark"
-             data-callback="aoValidarTurnstile"
-             data-expired-callback="aoExpirarTurnstile">
+    <form id="formLogin" method="POST" action="/login" onsubmit="enviarLoginLocal(event)">
+        <div class="campo">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" name="email" placeholder="seuemail@exemplo.com" required>
         </div>
-    </div>
+        <div class="campo">
+            <label for="senha">Senha</label>
+            <input type="password" id="senha" name="senha" placeholder="Digite sua senha" required>
+        </div>
 
-    <button id="btnGoogle" disabled onclick="iniciarLoginGoogle()">
+        <div class="turnstile-box">
+            <div class="cf-turnstile"
+                 data-sitekey="0x4AAAAAAGixJRw9kEa41w4f"
+                 data-theme="dark"
+                 data-callback="aoValidarTurnstile"
+                 data-expired-callback="aoExpirarTurnstile">
+            </div>
+        </div>
+
+        <button type="submit" id="btnEntrar" class="btn-entrar" disabled>Entrar</button>
+    </form>
+
+    <div class="divisor"><span>ou</span></div>
+
+    <button type="button" id="btnGoogle" class="btn-google" disabled onclick="iniciarLoginGoogle()">
         <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335"
                   d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -143,10 +236,15 @@
     </button>
 
     <div id="mensagem" class="status"></div>
+
+    <div class="cadastro-link">
+        Ainda não tem usuário e senha? <a href="/cadastro.html">Cadastre-se aqui</a>
+    </div>
 </div>
 
 <script>
     let tokenTurnstile = null;
+    const btnEntrar = document.getElementById('btnEntrar');
     const btnGoogle = document.getElementById('btnGoogle');
     const mensagem = document.getElementById('mensagem');
 
@@ -154,6 +252,12 @@
     if (params.get('erro') === 'turnstile') {
         mensagem.className = 'status erro';
         mensagem.textContent = 'Complete a verificação Cloudflare Turnstile antes de entrar.';
+    } else if (params.get('erro') === 'credenciais') {
+        mensagem.className = 'status erro';
+        mensagem.textContent = 'E-mail ou senha inválidos.';
+    } else if (params.has('cadastrado')) {
+        mensagem.className = 'status ok';
+        mensagem.textContent = 'Cadastro realizado! Faça login com seu e-mail e senha.';
     } else if (params.has('logout')) {
         mensagem.className = 'status ok';
         mensagem.textContent = 'Sessão encerrada com segurança.';
@@ -161,43 +265,64 @@
 
     function aoValidarTurnstile(token) {
         tokenTurnstile = token;
+        btnEntrar.disabled = false;
         btnGoogle.disabled = false;
         mensagem.className = 'status ok';
-        mensagem.textContent = 'Verificação concluída. Pode avançar com o login.';
+        mensagem.textContent = 'Verificação concluída. Pode prosseguir.';
     }
 
     function aoExpirarTurnstile() {
         tokenTurnstile = null;
+        btnEntrar.disabled = true;
         btnGoogle.disabled = true;
         mensagem.className = 'status erro';
         mensagem.textContent = 'A verificação expirou. Marque a caixa novamente.';
     }
 
+    async function validarTurnstile() {
+        const resposta = await fetch('/api/public/turnstile/verificar', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({token: tokenTurnstile})
+        });
+        if (!resposta.ok) {
+            const dados = await resposta.json().catch(() => ({}));
+            throw new Error(dados.mensagem || 'Falha na validação de segurança.');
+        }
+    }
+
+    async function enviarLoginLocal(event) {
+        event.preventDefault();
+        if (!tokenTurnstile) return;
+        btnEntrar.disabled = true;
+        btnGoogle.disabled = true;
+        mensagem.className = 'status';
+        mensagem.textContent = 'Validando acesso...';
+
+        try {
+            await validarTurnstile();
+            document.getElementById('formLogin').submit();
+        } catch (e) {
+            mensagem.className = 'status erro';
+            mensagem.textContent = e.message;
+            if (window.turnstile) turnstile.reset();
+        }
+    }
+
     async function iniciarLoginGoogle() {
         if (!tokenTurnstile) return;
+        btnEntrar.disabled = true;
         btnGoogle.disabled = true;
         mensagem.className = 'status';
         mensagem.textContent = 'Validando token com o servidor...';
 
         try {
-            const resposta = await fetch('/api/public/turnstile/verificar', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({token: tokenTurnstile})
-            });
-
-            if (resposta.ok) {
-                window.location.href = '/oauth2/authorization/google';
-            } else {
-                const dados = await resposta.json();
-                mensagem.className = 'status erro';
-                mensagem.textContent = dados.mensagem || 'Falha na validação de segurança.';
-                if (window.turnstile) turnstile.reset();
-            }
+            await validarTurnstile();
+            window.location.href = '/oauth2/authorization/google';
         } catch (e) {
             mensagem.className = 'status erro';
-            mensagem.textContent = 'Erro de comunicação com o back-end.';
-            btnGoogle.disabled = false;
+            mensagem.textContent = e.message;
+            if (window.turnstile) turnstile.reset();
         }
     }
 </script>

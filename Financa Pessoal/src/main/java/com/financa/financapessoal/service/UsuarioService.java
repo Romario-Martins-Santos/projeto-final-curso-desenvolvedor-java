@@ -1,5 +1,6 @@
 package com.financa.financapessoal.service;
 
+import com.financa.financapessoal.dto.CadastroPublicoRequestDTO;
 import com.financa.financapessoal.dto.UsuarioRequestDTO;
 import com.financa.financapessoal.dto.UsuarioResponseDTO;
 import com.financa.financapessoal.model.Perfil;
@@ -7,6 +8,7 @@ import com.financa.financapessoal.model.Usuario;
 import com.financa.financapessoal.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ import java.util.List;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
     /**
      * Lista todos os usuários cadastrados na plataforma.
@@ -82,6 +85,45 @@ public class UsuarioService {
         usuario.setNome(nomeNormalizado);
         usuario.setEmail(emailNormalizado);
         usuario.setPerfil(Perfil.CLIENTE);
+
+        Usuario usuarioSalvo = usuarioRepository.save(usuario);
+        return new UsuarioResponseDTO(usuarioSalvo);
+    }
+
+    /**
+     * Realiza o auto-cadastro de um novo usuário local com senha criptografada via BCrypt
+     * e dados complementares de perfil e endereço.
+     *
+     * @param dto Dados cadastrais enviados pelo formulário público.
+     * @return Objeto {@link UsuarioResponseDTO} do usuário recém-criado.
+     * @throws IllegalArgumentException Caso já exista uma conta com o e-mail ou CPF informado.
+     */
+    @Transactional
+    public UsuarioResponseDTO registrarLocal(CadastroPublicoRequestDTO dto) {
+        String nomeNormalizado = dto.getNome().trim();
+        String emailNormalizado = dto.getEmail().trim().toLowerCase();
+        String cpfNormalizado = dto.getCpf().trim();
+
+        if (usuarioRepository.existsByEmail(emailNormalizado)) {
+            throw new IllegalArgumentException("Já existe uma conta cadastrada com o e-mail: " + emailNormalizado);
+        }
+
+        if (usuarioRepository.existsByCpf(cpfNormalizado)) {
+            throw new IllegalArgumentException("Já existe uma conta cadastrada com o CPF: " + cpfNormalizado);
+        }
+
+        Usuario usuario = new Usuario();
+        usuario.setNome(nomeNormalizado);
+        usuario.setEmail(emailNormalizado);
+        usuario.setSenha(passwordEncoder.encode(dto.getSenha()));
+        usuario.setPerfil(Perfil.CLIENTE);
+        usuario.setCpf(cpfNormalizado);
+        usuario.setTelefone(dto.getTelefone().trim());
+        usuario.setDataNascimento(dto.getDataNascimento());
+        usuario.setCep(dto.getCep() != null && !dto.getCep().isBlank() ? dto.getCep().trim() : null);
+        usuario.setEndereco(dto.getEndereco().trim());
+        usuario.setCidade(dto.getCidade().trim());
+        usuario.setEstado(dto.getEstado().trim().toUpperCase());
 
         Usuario usuarioSalvo = usuarioRepository.save(usuario);
         return new UsuarioResponseDTO(usuarioSalvo);
